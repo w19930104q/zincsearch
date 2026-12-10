@@ -23,6 +23,7 @@ import (
 	"github.com/vcaesar/riot/search"
 
 	"github.com/zincsearch/zincsearch/pkg/config"
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/uquery/aggregation"
@@ -35,13 +36,18 @@ import (
 
 // ParseQueryDSL parse query DSL and return searchRequest
 func ParseQueryDSL(q *meta.ZincQuery, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.SearchRequest, error) {
+	return ParseQueryDSLWithDictionary(q, mappings, analyzers, nil)
+}
+
+// ParseQueryDSLWithDictionary parses query DSL using one immutable dictionary snapshot.
+func ParseQueryDSLWithDictionary(q *meta.ZincQuery, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.SearchRequest, error) {
 	// parse size
 	if q.Size > config.Global.MaxResults {
 		q.Size = config.Global.MaxResults
 	}
 
 	// parse query
-	query, err := query.Query(q.Query, mappings, analyzers)
+	query, err := query.QueryWithDictionary(q.Query, mappings, analyzers, dict)
 	if err != nil {
 		return nil, err
 	}

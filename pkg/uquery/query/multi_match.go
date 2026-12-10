@@ -22,6 +22,7 @@ import (
 	"github.com/vcaesar/riot"
 	"github.com/vcaesar/riot/analysis"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	zincanalysis "github.com/zincsearch/zincsearch/pkg/uquery/analysis"
@@ -29,6 +30,10 @@ import (
 )
 
 func MultiMatchQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.Query, error) {
+	return MultiMatchQueryWithDictionary(query, mappings, analyzers, nil)
+}
+
+func MultiMatchQueryWithDictionary(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.Query, error) {
 	value := new(meta.MultiMatchQuery)
 	value.Boost = -1.0
 	for k, v := range query {
@@ -87,19 +92,18 @@ func MultiMatchQuery(query map[string]interface{}, mappings *meta.Mappings, anal
 		subq.SetBoost(value.Boost)
 	}
 	for _, field := range value.Fields {
-		subqq := riot.NewMatchQuery(value.Query).SetField(field).SetOperator(operator)
-		if zer != nil {
-			subqq.SetAnalyzer(zer)
-		} else {
+		fieldAnalyzer := zer
+		if fieldAnalyzer == nil {
 			indexZer, searchZer := zincanalysis.QueryAnalyzerForField(analyzers, mappings, field)
-			if zer == nil && searchZer != nil {
-				zer = searchZer
+			if searchZer != nil {
+				fieldAnalyzer = searchZer
+			} else {
+				fieldAnalyzer = indexZer
 			}
-			if zer == nil && indexZer != nil {
-				zer = indexZer
-			}
-			subqq.SetAnalyzer(zer)
 		}
+		fieldAnalyzer = withDictionaryAnalyzer(fieldAnalyzer, dict)
+		subqq := riot.NewMatchQuery(value.Query).SetField(field).SetOperator(operator)
+		subqq.SetAnalyzer(fieldAnalyzer)
 		subq.AddShould(subqq)
 	}
 

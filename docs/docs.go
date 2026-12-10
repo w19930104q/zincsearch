@@ -929,6 +929,102 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/{index}/_dictionary": {
+            "get": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Index"
+                ],
+                "summary": "Get index query dictionary",
+                "operationId": "GetIndexDictionary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Index",
+                        "name": "index",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/index.DictionaryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponseError"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Index"
+                ],
+                "summary": "Replace the complete index query dictionary package",
+                "operationId": "PutIndexDictionary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Index",
+                        "name": "index",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Complete synonym and ignore-word package",
+                        "name": "dictionary",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/meta.DictionaryConfig"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/index.DictionaryResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponseError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponseError"
+                        }
+                    }
+                }
+            }
+        },
         "/api/{index}/_doc": {
             "post": {
                 "security": [
@@ -2275,6 +2371,41 @@ const docTemplate = `{
                 }
             }
         },
+        "index.DictionaryResponse": {
+            "type": "object",
+            "properties": {
+                "dictionary": {
+                    "$ref": "#/definitions/meta.DictionaryConfig"
+                },
+                "ignore_words": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "index": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "synonyms": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/meta.SynonymGroup"
+                    }
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
         "index.IndexListResponse": {
             "type": "object",
             "properties": {
@@ -2643,6 +2774,29 @@ const docTemplate = `{
                 }
             }
         },
+        "meta.DictionaryConfig": {
+            "type": "object",
+            "properties": {
+                "ignore_words": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "synonyms": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/meta.SynonymGroup"
+                    }
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "integer"
+                }
+            }
+        },
         "meta.ExistsQuery": {
             "type": "object",
             "properties": {
@@ -2939,6 +3093,17 @@ const docTemplate = `{
                 "analysis": {
                     "$ref": "#/definitions/meta.IndexAnalysis"
                 },
+                "dictionaries": {
+                    "description": "Dictionaries accepts the plural request alias. NormalizeDictionary copies\nit into Dictionary before persistence and clears this request-only field.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/meta.DictionaryConfig"
+                        }
+                    ]
+                },
+                "dictionary": {
+                    "$ref": "#/definitions/meta.DictionaryConfig"
+                },
                 "number_of_replicas": {
                     "type": "integer"
                 },
@@ -3154,10 +3319,6 @@ const docTemplate = `{
                 "analyzer": {
                     "type": "string"
                 },
-                "dims": {
-                    "description": "vector dimension, 0 accepts any",
-                    "type": "integer"
-                },
                 "fields": {
                     "description": "Fields allow the same string value to be indexed in multiple ways for different purposes,\nsuch as one field for search and a multi-field for sorting and aggregations,\nor the same string value analyzed by different analyzers.\nIf the Fields property is defined within a sub-field, it will be ignored.\n\nCurrently, only \"text\" fields support the Fields parameter.",
                     "type": "object",
@@ -3189,7 +3350,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "description": "text, keyword, date, numeric, boolean, geo_point, vector",
+                    "description": "text, keyword, date, numeric, boolean, geo_point",
                     "type": "string"
                 }
             }
@@ -3518,6 +3679,17 @@ const docTemplate = `{
                 },
                 "query": {
                     "type": "string"
+                }
+            }
+        },
+        "meta.SynonymGroup": {
+            "type": "object",
+            "properties": {
+                "words": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },

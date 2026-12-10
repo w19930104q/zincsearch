@@ -19,9 +19,14 @@ import (
 	"github.com/vcaesar/riot"
 	"github.com/vcaesar/riot/analysis"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 )
 
 func SimpleQueryStringQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.Query, error) {
-	return QueryStringQuery(query, mappings, analyzers)
+	return SimpleQueryStringQueryWithDictionary(query, mappings, analyzers, nil)
+}
+
+func SimpleQueryStringQueryWithDictionary(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.Query, error) {
+	return QueryStringQueryWithDictionary(query, mappings, analyzers, dict)
 }

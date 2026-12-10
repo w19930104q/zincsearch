@@ -119,6 +119,13 @@ func SetRoutes(r *gin.Engine) {
 	r.PUT("/api/:target/_mapping", AuthMiddleware("index.SetMapping"), index.SetMapping)
 	r.GET("/api/:target/_settings", AuthMiddleware("index.GetSettings"), index.GetSettings)
 	r.PUT("/api/:target/_settings", AuthMiddleware("index.SetSettings"), index.SetSettings)
+	// index query dictionary: one complete package of equivalent and ignored words
+	r.GET("/api/:target/_dictionary", AuthMiddleware("index.GetSettings"), index.GetDictionary)
+	r.PUT("/api/:target/_dictionary", AuthMiddleware("index.SetSettings"), index.PutDictionary)
+	r.POST("/api/:target/_dictionary", AuthMiddleware("index.SetSettings"), index.PutDictionary)
+	r.GET("/api/:target/_dictionaries", AuthMiddleware("index.GetSettings"), index.GetDictionary)
+	r.PUT("/api/:target/_dictionaries", AuthMiddleware("index.SetSettings"), index.PutDictionary)
+	r.POST("/api/:target/_dictionaries", AuthMiddleware("index.SetSettings"), index.PutDictionary)
 	// analyze
 	r.POST("/api/_analyze", AuthMiddleware("index.Analyze"), index.Analyze)
 	r.POST("/api/:target/_analyze", AuthMiddleware("index.Analyze"), index.Analyze)
@@ -184,6 +191,12 @@ func SetRoutes(r *gin.Engine) {
 
 	r.GET("/es/:target/_settings", AuthMiddleware("index.GetSettings"), ESMiddleware, index.GetSettings)
 	r.PUT("/es/:target/_settings", AuthMiddleware("index.SetSettings"), ESMiddleware, index.SetSettings)
+	r.GET("/es/:target/_dictionary", AuthMiddleware("index.GetSettings"), ESMiddleware, index.GetDictionary)
+	r.PUT("/es/:target/_dictionary", AuthMiddleware("index.SetSettings"), ESMiddleware, index.PutDictionary)
+	r.POST("/es/:target/_dictionary", AuthMiddleware("index.SetSettings"), ESMiddleware, index.PutDictionary)
+	r.GET("/es/:target/_dictionaries", AuthMiddleware("index.GetSettings"), ESMiddleware, index.GetDictionary)
+	r.PUT("/es/:target/_dictionaries", AuthMiddleware("index.SetSettings"), ESMiddleware, index.PutDictionary)
+	r.POST("/es/:target/_dictionaries", AuthMiddleware("index.SetSettings"), ESMiddleware, index.PutDictionary)
 
 	r.POST("/es/_analyze", AuthMiddleware("index.Analyze"), ESMiddleware, index.Analyze)
 	r.POST("/es/:target/_analyze", AuthMiddleware("index.Analyze"), ESMiddleware, index.Analyze)

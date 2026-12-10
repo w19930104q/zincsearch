@@ -112,6 +112,9 @@ func CreateIndexWorker(newIndex *meta.IndexSimple, indexName string) error {
 	if newIndex.Settings == nil {
 		newIndex.Settings = new(meta.IndexSettings)
 	}
+	if err := newIndex.Settings.NormalizeDictionary(); err != nil {
+		return errors.New(err.Error())
+	}
 	analyzers, err := zincanalysis.RequestAnalyzer(newIndex.Settings.Analysis)
 	if err != nil {
 		return errors.New(err.Error())
@@ -136,10 +139,14 @@ func CreateIndexWorker(newIndex *meta.IndexSimple, indexName string) error {
 	}
 
 	// update settings
-	_ = index.SetSettings(newIndex.Settings)
+	if err := index.SetSettings(newIndex.Settings); err != nil {
+		return errors.New(err.Error())
+	}
 
 	// update analyzers
-	_ = index.SetAnalyzers(analyzers)
+	if err := index.SetAnalyzers(analyzers); err != nil {
+		return errors.New(err.Error())
+	}
 
 	// update mappings
 	_ = index.SetMappings(mappings)

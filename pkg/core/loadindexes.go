@@ -18,6 +18,7 @@ package core
 import (
 	"github.com/rs/zerolog/log"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/metadata"
@@ -115,6 +116,16 @@ func LoadZincIndexesFromMetadata(version string) error {
 			if err != nil {
 				return errors.New(errors.ErrorTypeRuntimeException, "parse stored analysis error").Cause(err)
 			}
+		}
+
+		// load the complete dictionary package as one immutable snapshot
+		var dictionaryConfig *meta.DictionaryConfig
+		if index.ref.Settings != nil {
+			dictionaryConfig = index.ref.Settings.Dictionary
+		}
+		index.dictionaryStore, err = dictionary.NewStore(dictionaryConfig)
+		if err != nil {
+			return errors.New(errors.ErrorTypeRuntimeException, "parse stored dictionary error").Cause(err)
 		}
 
 		// load in memory

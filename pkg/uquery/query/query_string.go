@@ -24,12 +24,17 @@ import (
 	"github.com/vcaesar/riot/analysis"
 	"github.com/vcaesar/riot/analysis/analyzer"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	zincanalysis "github.com/zincsearch/zincsearch/pkg/uquery/analysis"
 )
 
 func QueryStringQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.Query, error) {
+	return QueryStringQueryWithDictionary(query, mappings, analyzers, nil)
+}
+
+func QueryStringQueryWithDictionary(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.Query, error) {
 	value := new(meta.QueryStringQuery)
 	for k, v := range query {
 		k := strings.ToLower(k)
@@ -68,6 +73,7 @@ func QueryStringQuery(query map[string]interface{}, mappings *meta.Mappings, ana
 	if zer == nil {
 		zer = analyzer.NewStandardAnalyzer()
 	}
+	zer = withDictionaryAnalyzer(zer, dict)
 	options.WithDefaultAnalyzer(zer)
 
 	if len(value.Fields) == 0 {
@@ -91,6 +97,7 @@ func QueryStringQuery(query map[string]interface{}, mappings *meta.Mappings, ana
 				zer = indexZer
 			}
 		}
+		zer = withDictionaryAnalyzer(zer, dict)
 		if zer != nil {
 			options.WithAnalyzerForField(field, zer)
 		}

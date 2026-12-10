@@ -82,6 +82,10 @@ func SetSettings(c *gin.Context) {
 		c.JSON(http.StatusOK, meta.HTTPResponse{Message: "ok"})
 		return
 	}
+	if err := settings.NormalizeDictionary(); err != nil {
+		c.JSON(http.StatusBadRequest, meta.HTTPResponseError{Error: err.Error()})
+		return
+	}
 
 	analyzers, err := zincanalysis.RequestAnalyzer(settings.Analysis)
 	if err != nil {
@@ -97,6 +101,12 @@ func SetSettings(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, meta.HTTPResponseError{Error: err.Error()})
 		return
+	}
+	if settings.Dictionary != nil {
+		if _, err := index.ReplaceDictionary(settings.Dictionary); err != nil {
+			c.JSON(http.StatusInternalServerError, meta.HTTPResponseError{Error: err.Error()})
+			return
+		}
 	}
 	if exists {
 		// it can only change settings.NumberOfReplicas when index exists

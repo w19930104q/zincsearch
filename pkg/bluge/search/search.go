@@ -27,6 +27,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/zincsearch/zincsearch/pkg/config"
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/uquery"
 )
@@ -36,6 +37,7 @@ func MultiSearch(
 	query *meta.ZincQuery,
 	mappings *meta.Mappings,
 	analyzers map[string]*analysis.Analyzer,
+	dict *dictionary.Snapshot,
 	readers ...*riot.Reader,
 ) (search.DocumentMatchIterator, error) {
 	if len(readers) == 0 {
@@ -48,7 +50,7 @@ func MultiSearch(
 		}, nil
 	}
 	if len(readers) == 1 {
-		req, err := uquery.ParseQueryDSL(query, mappings, analyzers)
+		req, err := uquery.ParseQueryDSLWithDictionary(query, mappings, analyzers, dict)
 		if err != nil {
 			return nil, err
 		}
@@ -90,7 +92,7 @@ func MultiSearch(
 
 	for _, r := range readers {
 		r := r
-		req, err := uquery.ParseQueryDSL(query, mappings, analyzers)
+		req, err := uquery.ParseQueryDSLWithDictionary(query, mappings, analyzers, dict)
 		if err != nil {
 			return nil, err
 		}

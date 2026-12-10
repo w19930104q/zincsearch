@@ -22,12 +22,19 @@ import (
 	"github.com/vcaesar/riot"
 	"github.com/vcaesar/riot/analysis"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/zutils/json"
 )
 
 func Query(query interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.Query, error) {
+	return QueryWithDictionary(query, mappings, analyzers, nil)
+}
+
+// QueryWithDictionary parses a DSL query using one immutable dictionary
+// snapshot for all nested query clauses in this request.
+func QueryWithDictionary(query interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.Query, error) {
 	if query == nil {
 		return MatchAllQuery()
 	}
@@ -63,7 +70,7 @@ func Query(query interface{}, mappings *meta.Mappings, analyzers map[string]*ana
 		}
 		switch k {
 		case "bool":
-			if subq, err = BoolQuery(v, mappings, analyzers); err != nil {
+			if subq, err = BoolQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[bool] failed to parse field").Cause(err)
 			}
 		case "boosting":
@@ -71,23 +78,23 @@ func Query(query interface{}, mappings *meta.Mappings, analyzers map[string]*ana
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[boosting] failed to parse field").Cause(err)
 			}
 		case "match":
-			if subq, err = MatchQuery(v, mappings, analyzers); err != nil {
+			if subq, err = MatchQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[match] failed to parse field").Cause(err)
 			}
 		case "match_bool_prefix":
-			if subq, err = MatchBoolPrefixQuery(v, mappings, analyzers); err != nil {
+			if subq, err = MatchBoolPrefixQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[match_bool_prefix] failed to parse field").Cause(err)
 			}
 		case "match_phrase":
-			if subq, err = MatchPhraseQuery(v, mappings, analyzers); err != nil {
+			if subq, err = MatchPhraseQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[match_phrase] failed to parse field").Cause(err)
 			}
 		case "match_phrase_prefix":
-			if subq, err = MatchPhrasePrefixQuery(v, mappings, analyzers); err != nil {
+			if subq, err = MatchPhrasePrefixQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[match_phrase_prefix] failed to parse field").Cause(err)
 			}
 		case "multi_match":
-			if subq, err = MultiMatchQuery(v, mappings, analyzers); err != nil {
+			if subq, err = MultiMatchQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[multi_match] failed to parse field").Cause(err)
 			}
 		case "match_all":
@@ -103,11 +110,11 @@ func Query(query interface{}, mappings *meta.Mappings, analyzers map[string]*ana
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[combined_fields] failed to parse field").Cause(err)
 			}
 		case "query_string":
-			if subq, err = QueryStringQuery(v, mappings, analyzers); err != nil {
+			if subq, err = QueryStringQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[query_string] failed to parse field").Cause(err)
 			}
 		case "simple_query_string":
-			if subq, err = SimpleQueryStringQuery(v, mappings, analyzers); err != nil {
+			if subq, err = SimpleQueryStringQueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 				return nil, errors.New(errors.ErrorTypeXContentParseException, "[simple_query_string] failed to parse field").Cause(err)
 			}
 		case "exists":

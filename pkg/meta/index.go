@@ -56,9 +56,13 @@ type IndexSimple struct {
 }
 
 type IndexSettings struct {
-	NumberOfShards   int64          `json:"number_of_shards,omitempty"`
-	NumberOfReplicas int64          `json:"number_of_replicas,omitempty"`
-	Analysis         *IndexAnalysis `json:"analysis,omitempty"`
+	NumberOfShards   int64             `json:"number_of_shards,omitempty"`
+	NumberOfReplicas int64             `json:"number_of_replicas,omitempty"`
+	Analysis         *IndexAnalysis    `json:"analysis,omitempty"`
+	Dictionary       *DictionaryConfig `json:"dictionary,omitempty"`
+	// Dictionaries accepts the plural request alias. NormalizeDictionary copies
+	// it into Dictionary before persistence and clears this request-only field.
+	Dictionaries *DictionaryConfig `json:"dictionaries,omitempty"`
 }
 
 type IndexAnalysis struct {

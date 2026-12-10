@@ -26,6 +26,7 @@ import (
 	"github.com/vcaesar/riot/analysis"
 
 	zincsearch "github.com/zincsearch/zincsearch/pkg/bluge/search"
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/uquery"
 	"github.com/zincsearch/zincsearch/pkg/uquery/timerange"
@@ -34,6 +35,7 @@ import (
 func MultiSearch(indexNames []string, query *meta.ZincQuery) (*meta.SearchResponse, error) {
 	var mappings *meta.Mappings
 	var analyzers map[string]*analysis.Analyzer
+	var dictionarySnapshot *dictionary.Snapshot
 	var readers []*riot.Reader
 	var shardNum int64
 
@@ -63,6 +65,7 @@ func MultiSearch(indexNames []string, query *meta.ZincQuery) (*meta.SearchRespon
 		if mappings == nil {
 			mappings = index.GetMappings()
 			analyzers = index.GetAnalyzers()
+			dictionarySnapshot = index.DictionarySnapshot()
 		}
 
 	}
@@ -80,7 +83,7 @@ func MultiSearch(indexNames []string, query *meta.ZincQuery) (*meta.SearchRespon
 		}
 	}()
 
-	_, err := uquery.ParseQueryDSL(query, mappings, analyzers)
+	_, err := uquery.ParseQueryDSLWithDictionary(query, mappings, analyzers, dictionarySnapshot)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +96,7 @@ func MultiSearch(indexNames []string, query *meta.ZincQuery) (*meta.SearchRespon
 	}
 
 	// dmi, err := riot.MultiSearch(ctx, searchRequest, readers...)
-	dmi, err := zincsearch.MultiSearch(ctx, query, mappings, analyzers, readers...)
+	dmi, err := zincsearch.MultiSearch(ctx, query, mappings, analyzers, dictionarySnapshot, readers...)
 	if err != nil {
 		log.Printf("core.MultiSearchV2: error executing search: %s", err.Error())
 		if err == context.DeadlineExceeded {

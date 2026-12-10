@@ -67,6 +67,29 @@ definitions:
       type:
         type: string
     type: object
+  index.DictionaryResponse:
+    properties:
+      dictionary:
+        $ref: '#/definitions/meta.DictionaryConfig'
+      ignore_words:
+        items:
+          type: string
+        type: array
+      index:
+        type: string
+      message:
+        type: string
+      revision:
+        type: integer
+      synonyms:
+        items:
+          $ref: '#/definitions/meta.SynonymGroup'
+        type: array
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
   index.IndexListResponse:
     properties:
       list:
@@ -317,6 +340,21 @@ definitions:
       to:
         type: string
     type: object
+  meta.DictionaryConfig:
+    properties:
+      ignore_words:
+        items:
+          type: string
+        type: array
+      synonyms:
+        items:
+          $ref: '#/definitions/meta.SynonymGroup'
+        type: array
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
   meta.ExistsQuery:
     properties:
       field:
@@ -511,6 +549,14 @@ definitions:
     properties:
       analysis:
         $ref: '#/definitions/meta.IndexAnalysis'
+      dictionaries:
+        allOf:
+        - $ref: '#/definitions/meta.DictionaryConfig'
+        description: |-
+          Dictionaries accepts the plural request alias. NormalizeDictionary copies
+          it into Dictionary before persistence and clears this request-only field.
+      dictionary:
+        $ref: '#/definitions/meta.DictionaryConfig'
       number_of_replicas:
         type: integer
       number_of_shards:
@@ -655,9 +701,6 @@ definitions:
         type: boolean
       analyzer:
         type: string
-      dims:
-        description: vector dimension, 0 accepts any
-        type: integer
       fields:
         additionalProperties:
           $ref: '#/definitions/meta.Property'
@@ -686,7 +729,7 @@ definitions:
         description: date format time_zone
         type: string
       type:
-        description: text, keyword, date, numeric, boolean, geo_point, vector
+        description: text, keyword, date, numeric, boolean, geo_point
         type: string
     type: object
   meta.QueryForSDK:
@@ -899,6 +942,13 @@ definitions:
         type: array
       query:
         type: string
+    type: object
+  meta.SynonymGroup:
+    properties:
+      words:
+        items:
+          type: string
+        type: array
     type: object
   meta.Template:
     properties:
@@ -1225,6 +1275,67 @@ paths:
       security:
       - BasicAuth: []
       summary: Analyze
+      tags:
+      - Index
+  /api/{index}/_dictionary:
+    get:
+      operationId: GetIndexDictionary
+      parameters:
+      - description: Index
+        in: path
+        name: index
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/index.DictionaryResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+      security:
+      - BasicAuth: []
+      summary: Get index query dictionary
+      tags:
+      - Index
+    put:
+      consumes:
+      - application/json
+      operationId: PutIndexDictionary
+      parameters:
+      - description: Index
+        in: path
+        name: index
+        required: true
+        type: string
+      - description: Complete synonym and ignore-word package
+        in: body
+        name: dictionary
+        required: true
+        schema:
+          $ref: '#/definitions/meta.DictionaryConfig'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/index.DictionaryResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+      security:
+      - BasicAuth: []
+      summary: Replace the complete index query dictionary package
       tags:
       - Index
   /api/{index}/_doc:

@@ -23,6 +23,7 @@ import (
 	"github.com/vcaesar/riot/analysis"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	zincanalysis "github.com/zincsearch/zincsearch/pkg/uquery/analysis"
 	"github.com/zincsearch/zincsearch/pkg/zutils/hash/rendezvous"
@@ -30,12 +31,14 @@ import (
 )
 
 type Index struct {
-	ref          *meta.Index
-	analyzers    map[string]*analysis.Analyzer
-	shards       map[string]*IndexShard
-	shardNum     int64
-	shardHashing *rendezvous.Rendezvous
-	lock         sync.RWMutex
+	ref                *meta.Index
+	analyzers          map[string]*analysis.Analyzer
+	dictionaryStore    *dictionary.Store
+	dictionaryUpdateMu sync.Mutex
+	shards             map[string]*IndexShard
+	shardNum           int64
+	shardHashing       *rendezvous.Rendezvous
+	lock               sync.RWMutex
 }
 
 func (index *Index) MarshalJSON() ([]byte, error) {
@@ -132,6 +135,9 @@ func (index *Index) SetSettings(settings *meta.IndexSettings) error {
 	if settings == nil {
 		return nil
 	}
+	if err := settings.NormalizeDictionary(); err != nil {
+		return err
+	}
 
 	index.lock.Lock()
 	if index.ref.Settings == nil {
@@ -180,7 +186,19 @@ func (index *Index) SetSettings(settings *meta.IndexSettings) error {
 			}
 		}
 	}
+	if settings.Dictionary != nil {
+		if index.ref.Settings == nil {
+			index.ref.Settings = new(meta.IndexSettings)
+		}
+		index.ref.Settings.Dictionary = settings.Dictionary
+	}
 	index.lock.Unlock()
+
+	if settings.Dictionary != nil && index.dictionaryStore != nil {
+		if _, err := index.dictionaryStore.Replace(settings.Dictionary); err != nil {
+			return err
+		}
+	}
 
 	return nil
 }

@@ -21,6 +21,7 @@ import (
 
 	"github.com/vcaesar/riot"
 	"github.com/vcaesar/riot/analysis"
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	zincanalysis "github.com/zincsearch/zincsearch/pkg/uquery/analysis"
@@ -29,6 +30,10 @@ import (
 )
 
 func MatchQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.Query, error) {
+	return MatchQueryWithDictionary(query, mappings, analyzers, nil)
+}
+
+func MatchQueryWithDictionary(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.Query, error) {
 	if len(query) > 1 {
 		return nil, errors.New(errors.ErrorTypeParsingException, "[match] query doesn't support multiple fields")
 	}
@@ -85,6 +90,7 @@ func MatchQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers
 			zer = indexZer
 		}
 	}
+	zer = withDictionaryAnalyzer(zer, dict)
 
 	// only "OR" supports minimum should match
 	if minimumShouldMatch != nil && (value.Operator == "" || strings.ToUpper(value.Operator) == "OR") {

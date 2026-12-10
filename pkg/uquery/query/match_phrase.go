@@ -22,12 +22,17 @@ import (
 	"github.com/vcaesar/riot"
 	"github.com/vcaesar/riot/analysis"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	zincanalysis "github.com/zincsearch/zincsearch/pkg/uquery/analysis"
 )
 
 func MatchPhraseQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.Query, error) {
+	return MatchPhraseQueryWithDictionary(query, mappings, analyzers, nil)
+}
+
+func MatchPhraseQueryWithDictionary(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.Query, error) {
 	if len(query) > 1 {
 		return nil, errors.New(errors.ErrorTypeParsingException, "[match_phrase] query doesn't support multiple fields")
 	}
@@ -75,6 +80,7 @@ func MatchPhraseQuery(query map[string]interface{}, mappings *meta.Mappings, ana
 			zer = indexZer
 		}
 	}
+	zer = withDictionaryAnalyzer(zer, dict)
 
 	subq := riot.NewMatchPhraseQuery(value.Query).SetField(field)
 	if zer != nil {

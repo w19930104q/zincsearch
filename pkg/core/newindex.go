@@ -25,6 +25,7 @@ import (
 
 	"github.com/zincsearch/zincsearch/pkg/bluge/directory"
 	"github.com/zincsearch/zincsearch/pkg/config"
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/ider"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/metadata"
@@ -65,6 +66,11 @@ func NewIndex(name, storageType string, shardNum int64) (*Index, error) {
 	index.ref.Name = name
 	index.ref.StorageType = storageType
 	index.ref.Version = meta.Version
+	dictionaryStore, err := dictionary.NewStore(nil)
+	if err != nil {
+		return nil, err
+	}
+	index.dictionaryStore = dictionaryStore
 
 	// use template
 	if err := index.UseTemplate(); err != nil {

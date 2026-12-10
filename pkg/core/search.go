@@ -35,7 +35,8 @@ import (
 func (index *Index) Search(query *meta.ZincQuery) (*meta.SearchResponse, error) {
 	mappings := index.GetMappings()
 	analyzers := index.GetAnalyzers()
-	_, err := uquery.ParseQueryDSL(query, mappings, analyzers)
+	dictionarySnapshot := index.DictionarySnapshot()
+	_, err := uquery.ParseQueryDSLWithDictionary(query, mappings, analyzers, dictionarySnapshot)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +61,7 @@ func (index *Index) Search(query *meta.ZincQuery) (*meta.SearchResponse, error) 
 	}
 
 	// dmi, err := riot.MultiSearch(ctx, searchRequest, readers...)
-	dmi, err := zincsearch.MultiSearch(ctx, query, mappings, analyzers, readers...)
+	dmi, err := zincsearch.MultiSearch(ctx, query, mappings, analyzers, dictionarySnapshot, readers...)
 	if err != nil {
 		log.Printf("index.SearchV2: error executing search: %s", err.Error())
 		if err == context.DeadlineExceeded {

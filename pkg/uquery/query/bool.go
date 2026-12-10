@@ -22,12 +22,17 @@ import (
 	"github.com/vcaesar/riot"
 	"github.com/vcaesar/riot/analysis"
 
+	"github.com/zincsearch/zincsearch/pkg/dictionary"
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/zutils"
 )
 
 func BoolQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer) (riot.Query, error) {
+	return BoolQueryWithDictionary(query, mappings, analyzers, nil)
+}
+
+func BoolQueryWithDictionary(query map[string]interface{}, mappings *meta.Mappings, analyzers map[string]*analysis.Analyzer, dict *dictionary.Snapshot) (riot.Query, error) {
 	boolQuery := riot.NewBooleanQuery()
 	var minimumShouldMatch interface{}
 	for k, v := range query {
@@ -36,14 +41,14 @@ func BoolQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers 
 		case "should":
 			switch v := v.(type) {
 			case map[string]interface{}:
-				if subq, err := Query(v, mappings, analyzers); err != nil {
+				if subq, err := QueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 					return nil, errors.New(errors.ErrorTypeXContentParseException, "[should] failed to parse field").Cause(err)
 				} else {
 					boolQuery.AddShould(subq)
 				}
 			case []interface{}:
 				for _, vv := range v {
-					if subq, err := Query(vv.(map[string]interface{}), mappings, analyzers); err != nil {
+					if subq, err := QueryWithDictionary(vv.(map[string]interface{}), mappings, analyzers, dict); err != nil {
 						return nil, errors.New(errors.ErrorTypeXContentParseException, "[should] failed to parse field").Cause(err)
 					} else {
 						boolQuery.AddShould(subq)
@@ -55,14 +60,14 @@ func BoolQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers 
 		case "must":
 			switch v := v.(type) {
 			case map[string]interface{}:
-				if subq, err := Query(v, mappings, analyzers); err != nil {
+				if subq, err := QueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 					return nil, errors.New(errors.ErrorTypeXContentParseException, "[must] failed to parse field").Cause(err)
 				} else {
 					boolQuery.AddMust(subq)
 				}
 			case []interface{}:
 				for _, vv := range v {
-					if subq, err := Query(vv.(map[string]interface{}), mappings, analyzers); err != nil {
+					if subq, err := QueryWithDictionary(vv.(map[string]interface{}), mappings, analyzers, dict); err != nil {
 						return nil, errors.New(errors.ErrorTypeXContentParseException, "[must] failed to parse field").Cause(err)
 					} else {
 						boolQuery.AddMust(subq)
@@ -74,14 +79,14 @@ func BoolQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers 
 		case "must_not":
 			switch v := v.(type) {
 			case map[string]interface{}:
-				if subq, err := Query(v, mappings, analyzers); err != nil {
+				if subq, err := QueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 					return nil, errors.New(errors.ErrorTypeXContentParseException, "[must_not] failed to parse field").Cause(err)
 				} else {
 					boolQuery.AddMustNot(subq)
 				}
 			case []interface{}:
 				for _, vv := range v {
-					if subq, err := Query(vv.(map[string]interface{}), mappings, analyzers); err != nil {
+					if subq, err := QueryWithDictionary(vv.(map[string]interface{}), mappings, analyzers, dict); err != nil {
 						return nil, errors.New(errors.ErrorTypeXContentParseException, "[must_not] failed to parse field").Cause(err)
 					} else {
 						boolQuery.AddMustNot(subq)
@@ -94,14 +99,14 @@ func BoolQuery(query map[string]interface{}, mappings *meta.Mappings, analyzers 
 			filterQuery := riot.NewBooleanQuery().SetBoost(0)
 			switch v := v.(type) {
 			case map[string]interface{}:
-				if subq, err := Query(v, mappings, analyzers); err != nil {
+				if subq, err := QueryWithDictionary(v, mappings, analyzers, dict); err != nil {
 					return nil, errors.New(errors.ErrorTypeParsingException, "[filter] failed to parse field").Cause(err)
 				} else {
 					filterQuery.AddMust(subq)
 				}
 			case []interface{}:
 				for _, vv := range v {
-					if subq, err := Query(vv.(map[string]interface{}), mappings, analyzers); err != nil {
+					if subq, err := QueryWithDictionary(vv.(map[string]interface{}), mappings, analyzers, dict); err != nil {
 						return nil, errors.New(errors.ErrorTypeParsingException, "[filter] failed to parse field").Cause(err)
 					} else {
 						filterQuery.AddMust(subq)
