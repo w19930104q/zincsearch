@@ -102,6 +102,11 @@ func (t *IndexShardWALList) ConsumeWAL() {
 		for name := range shardClosed {
 			t.Remove(name)
 		}
+		for _, shard := range t.List() {
+			if atomic.LoadUint64(&shard.open) == 0 {
+				t.Remove(shard.GetShardName())
+			}
+		}
 
 		// update index stats
 		for name := range indexUpdated {

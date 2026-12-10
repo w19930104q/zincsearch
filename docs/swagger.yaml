@@ -1787,6 +1787,68 @@ paths:
       summary: Checks if the index exists
       tags:
       - Index
+  /api/index/{index}/_backup:
+    get:
+      operationId: BackupIndex
+      parameters:
+      - description: Index
+        in: path
+        name: index
+        required: true
+        type: string
+      produces:
+      - application/x-ndjson
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+      security:
+      - BasicAuth: []
+      summary: Backup index
+      tags:
+      - Index
+  /api/index/{index}/_restore:
+    post:
+      consumes:
+      - application/x-ndjson
+      operationId: RestoreIndex
+      parameters:
+      - description: Index
+        in: path
+        name: index
+        required: true
+        type: string
+      - description: Replace an existing index
+        in: query
+        name: replace
+        type: boolean
+      - description: Backup data
+        in: body
+        name: data
+        required: true
+        schema:
+          type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseRecordCount'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+      security:
+      - BasicAuth: []
+      summary: Restore index
+      tags:
+      - Index
   /api/index/{index}/refresh:
     post:
       operationId: Refresh

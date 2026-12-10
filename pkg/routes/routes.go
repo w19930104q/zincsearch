@@ -114,6 +114,8 @@ func SetRoutes(r *gin.Engine) {
 	r.GET("/api/index/:target", AuthMiddleware("index.Get"), index.Get)
 	r.HEAD("/api/index/:target", AuthMiddleware("index.Exists"), index.Exists)
 	r.POST("/api/index/:target/refresh", AuthMiddleware("index.Refresh"), index.Refresh)
+	r.GET("/api/index/:target/_backup", AuthMiddleware("index.Backup"), index.Backup)
+	r.POST("/api/index/:target/_restore", AuthMiddleware("index.Restore"), index.Restore)
 	// index settings
 	r.GET("/api/:target/_mapping", AuthMiddleware("index.GetMapping"), index.GetMapping)
 	r.PUT("/api/:target/_mapping", AuthMiddleware("index.SetMapping"), index.SetMapping)
@@ -199,6 +201,8 @@ func SetRoutes(r *gin.Engine) {
 	r.POST("/es/:target/_bulk", AuthMiddleware("document.ESBulk"), ESMiddleware, document.ESBulk)
 	r.PUT("/es/:target/_bulk", AuthMiddleware("document.ESBulk"), ESMiddleware, document.ESBulk)
 	r.POST("/es/:target/_refresh", AuthMiddleware("index.Refresh"), index.Refresh)
+	r.GET("/es/:target/_backup", AuthMiddleware("index.Backup"), ESMiddleware, index.Backup)
+	r.POST("/es/:target/_restore", AuthMiddleware("index.Restore"), ESMiddleware, index.Restore)
 	// ES Document
 	r.POST("/es/:target/_doc", AuthMiddleware("document.CreateUpdate"), ESMiddleware, document.CreateUpdate)        // create
 	r.PUT("/es/:target/_doc/:id", AuthMiddleware("document.CreateUpdate"), ESMiddleware, document.CreateUpdate)     // create or update

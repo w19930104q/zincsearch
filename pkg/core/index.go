@@ -46,6 +46,8 @@ func (index *Index) MarshalJSON() ([]byte, error) {
 }
 
 func (index *Index) GetIndex() meta.Index {
+	index.lock.RLock()
+	defer index.lock.RUnlock()
 	return *index.ref
 }
 

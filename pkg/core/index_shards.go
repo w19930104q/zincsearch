@@ -47,14 +47,15 @@ const (
 // then we will can not found the old document, maybe cause duplicate documents.
 // First layer shard just used for distribute not really store documents.
 type IndexShard struct {
-	open   uint64
-	name   string // shard name: index/shardID
-	root   *Index
-	ref    *meta.IndexShard
-	shards []*IndexSecondShard
-	wal    *wal.Log
-	lock   sync.RWMutex
-	close  chan struct{}
+	open        uint64
+	name        string // shard name: index/shardID
+	root        *Index
+	ref         *meta.IndexShard
+	shards      []*IndexSecondShard
+	wal         *wal.Log
+	lock        sync.RWMutex
+	consumeLock sync.Mutex
+	close       chan struct{}
 }
 
 // IndexSecondShard second layer shard by auto increate shards for index.
@@ -268,7 +269,11 @@ func (s *IndexShard) Close() error {
 		return nil
 	}
 
+	s.consumeLock.Lock()
+	defer s.consumeLock.Unlock()
+
 	s.close <- struct{}{}
+	ZINC_INDEX_SHARD_WAL_LIST.Remove(s.GetShardName())
 	atomic.StoreUint64(&s.open, 0)
 
 	s.lock.Lock()

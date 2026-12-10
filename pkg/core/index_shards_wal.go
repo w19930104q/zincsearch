@@ -41,6 +41,12 @@ func (s *IndexShard) OpenWAL() error {
 		return nil
 	}
 
+	s.consumeLock.Lock()
+	defer s.consumeLock.Unlock()
+	if atomic.LoadUint64(&s.open) == 1 {
+		return nil
+	}
+
 	// open wal
 	s.lock.Lock()
 	// enter here check wal isopen again
@@ -138,6 +144,9 @@ func (s *IndexShard) Rollback() error {
 
 // ConsumeWAL consume WAL for index returns if there is any data updated
 func (s *IndexShard) ConsumeWAL() bool {
+	s.consumeLock.Lock()
+	defer s.consumeLock.Unlock()
+
 	if err := s.wal.Sync(); err != nil {
 		log.Error().Err(err).Str("index", s.GetIndexName()).Str("shard", s.GetID()).Msg("consume wal.Sync()")
 	}
