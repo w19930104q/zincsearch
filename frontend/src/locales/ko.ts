@@ -90,6 +90,7 @@ export default {
     add: "역할 추가",
     search: "역할 검색",
     permission: "권한",
+    indexes: "권한 부여된 인덱스",
   },
   index: {
     header: "인덱스 목록",

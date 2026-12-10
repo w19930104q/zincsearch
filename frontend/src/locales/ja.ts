@@ -90,6 +90,7 @@ export default {
     add: "ロールを追加",
     search: "ロールを検索",
     permission: "権限",
+    indexes: "許可されたインデックス",
   },
   index: {
     header: "インデックス一覧",

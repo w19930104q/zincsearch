@@ -23,6 +23,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/zincsearch/zincsearch/pkg/auth"
 	"github.com/zincsearch/zincsearch/pkg/core"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 )
@@ -46,6 +47,7 @@ func List(c *gin.Context) {
 	name := c.DefaultQuery("name", "")
 
 	items := core.ZINC_INDEX_LIST.ListStat()
+	items = filterIndexesForUser(c, items)
 
 	if len(name) > 0 {
 		var res []*core.Index
@@ -136,6 +138,9 @@ func IndexNameList(c *gin.Context) {
 	queryName := strings.ToLower(c.DefaultQuery("name", ""))
 	var items []string
 	names := core.ZINC_INDEX_LIST.ListName()
+	if user := auth.CurrentUser(c); user != nil {
+		names = auth.FilterIndexNames(user.Role, names)
+	}
 	if queryName == "" {
 		items = names
 	} else {
@@ -157,4 +162,29 @@ func IndexNameList(c *gin.Context) {
 type IndexListResponse struct {
 	List []*core.Index `json:"list"`
 	Page *meta.Page    `json:"page"`
+}
+
+// filterIndexesForUser removes indexes the current user is not authorized to
+// see. Admin users receive every index.
+func filterIndexesForUser(c *gin.Context, items []*core.Index) []*core.Index {
+	user := auth.CurrentUser(c)
+	if user == nil {
+		return items
+	}
+	allowed := auth.AllowedNameSet(user.Role, indexNames(items))
+	filtered := make([]*core.Index, 0, len(allowed))
+	for _, item := range items {
+		if _, ok := allowed[item.GetName()]; ok {
+			filtered = append(filtered, item)
+		}
+	}
+	return filtered
+}
+
+func indexNames(items []*core.Index) []string {
+	names := make([]string, 0, len(items))
+	for _, item := range items {
+		names = append(names, item.GetName())
+	}
+	return names
 }

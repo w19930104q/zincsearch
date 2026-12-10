@@ -47,6 +47,14 @@ func Create(c *gin.Context) {
 	}
 
 	indexName := c.Param("target")
+	effectiveName := indexName
+	if effectiveName == "" {
+		effectiveName = newIndex.Name
+	}
+	if effectiveName != "" && !allowIndex(c, effectiveName) {
+		zutils.GinRenderJSON(c, http.StatusForbidden, meta.HTTPResponseError{Error: "no permission for index " + effectiveName})
+		return
+	}
 	err := CreateIndexWorker(&newIndex, indexName)
 	if err != nil {
 		zutils.GinRenderJSON(c, http.StatusBadRequest, meta.HTTPResponseError{Error: err.Error()})
@@ -81,6 +89,11 @@ func CreateES(c *gin.Context) {
 
 	// default the storage_type to disk, to provide the best possible integration
 	newIndex.StorageType = "disk"
+
+	if newIndex.Name != "" && newIndex.Name != indexName && !allowIndex(c, newIndex.Name) {
+		zutils.GinRenderJSON(c, http.StatusForbidden, meta.HTTPResponseError{Error: "no permission for index " + newIndex.Name})
+		return
+	}
 
 	err := CreateIndexWorker(&newIndex, indexName)
 	if err != nil {

@@ -59,7 +59,7 @@ func strArrayToMap(ss []string) map[string]struct{} {
 	return m
 }
 
-func CreateRole(id, name string, permissions []string) (*meta.Role, error) {
+func CreateRole(id, name string, permissions, indexes []string) (*meta.Role, error) {
 	id = strings.ToLower(id)
 	if id == "admin" {
 		return nil, errors.New(errors.ErrorTypeInvalidArgument, "role id admin not allowed")
@@ -74,12 +74,14 @@ func CreateRole(id, name string, permissions []string) (*meta.Role, error) {
 		newRole = existingRole
 		newRole.Name = name
 		newRole.Permission = permissions
+		newRole.Indexes = normalizePatterns(indexes)
 		newRole.UpdatedAt = time.Now()
 	} else {
 		newRole = &meta.Role{
 			ID:         id,
 			Name:       name,
 			Permission: permissions,
+			Indexes:    normalizePatterns(indexes),
 			CreatedAt:  time.Now(),
 			UpdatedAt:  time.Now(),
 		}
@@ -91,6 +93,7 @@ func CreateRole(id, name string, permissions []string) (*meta.Role, error) {
 	}
 
 	ZINC_CACHED_PERMISSIONS.Set(newRole.ID, strArrayToMap(permissions))
+	ZINC_CACHED_INDEX_PATTERNS.Set(newRole.ID, newRole.Indexes)
 
 	return newRole, nil
 }
@@ -117,5 +120,6 @@ func SetRole(id string, role meta.Role) error {
 func DeleteRole(id string) error {
 	id = strings.ToLower(id)
 	ZINC_CACHED_PERMISSIONS.Delete(id)
+	ZINC_CACHED_INDEX_PATTERNS.Delete(id)
 	return metadata.Role.Delete(id)
 }

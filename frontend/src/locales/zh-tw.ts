@@ -88,6 +88,7 @@ export default {
     add: "新增角色",
     search: "搜尋角色",
     permission: "權限",
+    indexes: "授權索引",
   },
   index: {
     header: "索引",

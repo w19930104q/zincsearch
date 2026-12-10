@@ -64,6 +64,7 @@ func initPermissionCache() error {
 
 	for _, role := range roles {
 		ZINC_CACHED_PERMISSIONS.Set(role.ID, strArrayToMap(role.Permission))
+		ZINC_CACHED_INDEX_PATTERNS.Set(role.ID, role.Indexes)
 	}
 
 	return nil

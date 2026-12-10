@@ -109,38 +109,38 @@ func SetRoutes(r *gin.Engine) {
 	r.GET("/api/index_name", AuthMiddleware("index.IndexNameList"), index.IndexNameList)
 	r.POST("/api/index", AuthMiddleware("index.Create"), index.Create)
 	r.PUT("/api/index", AuthMiddleware("index.Create"), index.Create)
-	r.PUT("/api/index/:target", AuthMiddleware("index.Create"), index.Create)
-	r.DELETE("/api/index/:target", AuthMiddleware("index.Delete"), index.Delete)
-	r.GET("/api/index/:target", AuthMiddleware("index.Get"), index.Get)
-	r.HEAD("/api/index/:target", AuthMiddleware("index.Exists"), index.Exists)
-	r.POST("/api/index/:target/refresh", AuthMiddleware("index.Refresh"), index.Refresh)
+	r.PUT("/api/index/:target", AuthMiddleware("index.Create"), RequireIndexAccess, index.Create)
+	r.DELETE("/api/index/:target", AuthMiddleware("index.Delete"), RequireIndexAccess, index.Delete)
+	r.GET("/api/index/:target", AuthMiddleware("index.Get"), RequireIndexAccess, index.Get)
+	r.HEAD("/api/index/:target", AuthMiddleware("index.Exists"), RequireIndexAccess, index.Exists)
+	r.POST("/api/index/:target/refresh", AuthMiddleware("index.Refresh"), RequireIndexAccess, index.Refresh)
 	// index settings
-	r.GET("/api/:target/_mapping", AuthMiddleware("index.GetMapping"), index.GetMapping)
-	r.PUT("/api/:target/_mapping", AuthMiddleware("index.SetMapping"), index.SetMapping)
-	r.GET("/api/:target/_settings", AuthMiddleware("index.GetSettings"), index.GetSettings)
-	r.PUT("/api/:target/_settings", AuthMiddleware("index.SetSettings"), index.SetSettings)
+	r.GET("/api/:target/_mapping", AuthMiddleware("index.GetMapping"), RequireIndexAccess, index.GetMapping)
+	r.PUT("/api/:target/_mapping", AuthMiddleware("index.SetMapping"), RequireIndexAccess, index.SetMapping)
+	r.GET("/api/:target/_settings", AuthMiddleware("index.GetSettings"), RequireIndexAccess, index.GetSettings)
+	r.PUT("/api/:target/_settings", AuthMiddleware("index.SetSettings"), RequireIndexAccess, index.SetSettings)
 	// analyze
 	r.POST("/api/_analyze", AuthMiddleware("index.Analyze"), index.Analyze)
-	r.POST("/api/:target/_analyze", AuthMiddleware("index.Analyze"), index.Analyze)
+	r.POST("/api/:target/_analyze", AuthMiddleware("index.Analyze"), RequireIndexAccess, index.Analyze)
 
 	// search
-	r.POST("/api/:target/_search", AuthMiddleware("search.SearchV1"), search.SearchV1)
+	r.POST("/api/:target/_search", AuthMiddleware("search.SearchV1"), RequireIndexAccess, search.SearchV1)
 
 	// document
 	// Document Bulk update/insert
 	r.POST("/api/_bulk", AuthMiddleware("document.Bulk"), document.Bulk)
-	r.POST("/api/:target/_bulk", AuthMiddleware("document.Bulk"), document.Bulk)
-	r.POST("/api/:target/_multi", AuthMiddleware("document.Multi"), document.Multi)
-	r.POST("/api/_bulkv2", AuthMiddleware("document.Bulk"), document.Bulkv2)         // New JSON format
-	r.POST("/api/:target/_bulkv2", AuthMiddleware("document.Bulk"), document.Bulkv2) // New JSON format
+	r.POST("/api/:target/_bulk", AuthMiddleware("document.Bulk"), RequireIndexAccess, document.Bulk)
+	r.POST("/api/:target/_multi", AuthMiddleware("document.Multi"), RequireIndexAccess, document.Multi)
+	r.POST("/api/_bulkv2", AuthMiddleware("document.Bulk"), document.Bulkv2)                             // New JSON format
+	r.POST("/api/:target/_bulkv2", AuthMiddleware("document.Bulk"), RequireIndexAccess, document.Bulkv2) // New JSON format
 	// Document CRUD APIs. Update is same as create.
-	r.POST("/api/:target/_doc", AuthMiddleware("document.Create"), document.CreateUpdate)    // create
-	r.PUT("/api/:target/_doc", AuthMiddleware("document.Create"), document.CreateUpdate)     // create
-	r.PUT("/api/:target/_doc/:id", AuthMiddleware("document.Create"), document.CreateUpdate) // create or update
-	r.HEAD("/api/:target/_doc/:id", AuthMiddleware("document.Get"), document.Get)            // get
-	r.GET("/api/:target/_doc/:id", AuthMiddleware("document.Get"), document.Get)             // get
-	r.POST("/api/:target/_update/:id", AuthMiddleware("document.Update"), document.Update)   // update
-	r.DELETE("/api/:target/_doc/:id", AuthMiddleware("document.Delete"), document.Delete)    // delete
+	r.POST("/api/:target/_doc", AuthMiddleware("document.Create"), RequireIndexAccess, document.CreateUpdate)    // create
+	r.PUT("/api/:target/_doc", AuthMiddleware("document.Create"), RequireIndexAccess, document.CreateUpdate)     // create
+	r.PUT("/api/:target/_doc/:id", AuthMiddleware("document.Create"), RequireIndexAccess, document.CreateUpdate) // create or update
+	r.HEAD("/api/:target/_doc/:id", AuthMiddleware("document.Get"), RequireIndexAccess, document.Get)            // get
+	r.GET("/api/:target/_doc/:id", AuthMiddleware("document.Get"), RequireIndexAccess, document.Get)             // get
+	r.POST("/api/:target/_update/:id", AuthMiddleware("document.Update"), RequireIndexAccess, document.Update)   // update
+	r.DELETE("/api/:target/_doc/:id", AuthMiddleware("document.Delete"), RequireIndexAccess, document.Delete)    // delete
 
 	/**
 	 * elastic compatible APIs
@@ -161,9 +161,9 @@ func SetRoutes(r *gin.Engine) {
 
 	r.POST("/es/_search", AuthMiddleware("search.SearchDSL"), ESMiddleware, IndexAliasMiddleware, search.SearchDSL)
 	r.POST("/es/_msearch", AuthMiddleware("search.MultipleSearch"), ESMiddleware, IndexAliasMiddleware, search.MultipleSearch)
-	r.POST("/es/:target/_search", AuthMiddleware("search.SearchDSL"), ESMiddleware, IndexAliasMiddleware, search.SearchDSL)
-	r.POST("/es/:target/_msearch", AuthMiddleware("search.MultipleSearch"), ESMiddleware, IndexAliasMiddleware, search.MultipleSearch)
-	r.POST("/es/:target/_delete_by_query", AuthMiddleware("search.DeleteByQuery"), IndexAliasMiddleware, search.DeleteByQuery)
+	r.POST("/es/:target/_search", AuthMiddleware("search.SearchDSL"), ESMiddleware, IndexAliasMiddleware, RequireIndexAccess, search.SearchDSL)
+	r.POST("/es/:target/_msearch", AuthMiddleware("search.MultipleSearch"), ESMiddleware, IndexAliasMiddleware, RequireIndexAccess, search.MultipleSearch)
+	r.POST("/es/:target/_delete_by_query", AuthMiddleware("search.DeleteByQuery"), IndexAliasMiddleware, RequireIndexAccess, search.DeleteByQuery)
 
 	r.GET("/es/_index_template", AuthMiddleware("index.ListTemplate"), ESMiddleware, index.ListTemplate)
 	r.POST("/es/_index_template", AuthMiddleware("index.CreateTemplate"), ESMiddleware, index.CreateTemplate)
@@ -172,39 +172,39 @@ func SetRoutes(r *gin.Engine) {
 	r.HEAD("/es/_index_template/:target", AuthMiddleware("index.GetTemplate"), ESMiddleware, index.GetTemplate)
 	r.DELETE("/es/_index_template/:target", AuthMiddleware("index.DeleteTemplate"), ESMiddleware, index.DeleteTemplate)
 	// ES Compatible data stream
-	r.PUT("/es/_data_stream/:target", AuthMiddleware("elastic.PutDataStream"), ESMiddleware, elastic.PutDataStream)
-	r.GET("/es/_data_stream/:target", AuthMiddleware("elastic.GetDataStream"), ESMiddleware, elastic.GetDataStream)
-	r.HEAD("/es/_data_stream/:target", AuthMiddleware("elastic.GetDataStream"), ESMiddleware, elastic.GetDataStream)
+	r.PUT("/es/_data_stream/:target", AuthMiddleware("elastic.PutDataStream"), RequireIndexAccess, ESMiddleware, elastic.PutDataStream)
+	r.GET("/es/_data_stream/:target", AuthMiddleware("elastic.GetDataStream"), RequireIndexAccess, ESMiddleware, elastic.GetDataStream)
+	r.HEAD("/es/_data_stream/:target", AuthMiddleware("elastic.GetDataStream"), RequireIndexAccess, ESMiddleware, elastic.GetDataStream)
 
-	r.PUT("/es/:target", AuthMiddleware("index.CreateES"), ESMiddleware, index.CreateES)
-	r.HEAD("/es/:target", AuthMiddleware("index.Exists"), ESMiddleware, index.Exists)
+	r.PUT("/es/:target", AuthMiddleware("index.CreateES"), RequireIndexAccess, ESMiddleware, index.CreateES)
+	r.HEAD("/es/:target", AuthMiddleware("index.Exists"), RequireIndexAccess, ESMiddleware, index.Exists)
 
-	r.GET("/es/:target/_mapping", AuthMiddleware("index.GetESMapping"), ESMiddleware, index.GetESMapping)
-	r.PUT("/es/:target/_mapping", AuthMiddleware("index.SetMapping"), ESMiddleware, index.SetMapping)
+	r.GET("/es/:target/_mapping", AuthMiddleware("index.GetESMapping"), RequireIndexAccess, ESMiddleware, index.GetESMapping)
+	r.PUT("/es/:target/_mapping", AuthMiddleware("index.SetMapping"), RequireIndexAccess, ESMiddleware, index.SetMapping)
 
-	r.GET("/es/:target/_settings", AuthMiddleware("index.GetSettings"), ESMiddleware, index.GetSettings)
-	r.PUT("/es/:target/_settings", AuthMiddleware("index.SetSettings"), ESMiddleware, index.SetSettings)
+	r.GET("/es/:target/_settings", AuthMiddleware("index.GetSettings"), RequireIndexAccess, ESMiddleware, index.GetSettings)
+	r.PUT("/es/:target/_settings", AuthMiddleware("index.SetSettings"), RequireIndexAccess, ESMiddleware, index.SetSettings)
 
 	r.POST("/es/_analyze", AuthMiddleware("index.Analyze"), ESMiddleware, index.Analyze)
-	r.POST("/es/:target/_analyze", AuthMiddleware("index.Analyze"), ESMiddleware, index.Analyze)
+	r.POST("/es/:target/_analyze", AuthMiddleware("index.Analyze"), RequireIndexAccess, ESMiddleware, index.Analyze)
 
 	r.POST("/es/_aliases", AuthMiddleware("index.AddOrRemoveESAlias"), ESMiddleware, index.AddOrRemoveESAlias)
 
 	r.GET("/es/_alias", AuthMiddleware("index.GetESAliases"), ESMiddleware, index.GetESAliases)
-	r.GET("/es/:target/_alias", AuthMiddleware("index.GetESAliases"), ESMiddleware, index.GetESAliases)
+	r.GET("/es/:target/_alias", AuthMiddleware("index.GetESAliases"), RequireIndexAccess, ESMiddleware, index.GetESAliases)
 	r.GET("/es/_alias/:target_alias", AuthMiddleware("index.GetESAliases"), ESMiddleware, index.GetESAliases)
 
 	// ES Bulk update/insert
 	r.POST("/es/_bulk", AuthMiddleware("document.ESBulk"), ESMiddleware, document.ESBulk)
-	r.POST("/es/:target/_bulk", AuthMiddleware("document.ESBulk"), ESMiddleware, document.ESBulk)
-	r.PUT("/es/:target/_bulk", AuthMiddleware("document.ESBulk"), ESMiddleware, document.ESBulk)
-	r.POST("/es/:target/_refresh", AuthMiddleware("index.Refresh"), index.Refresh)
+	r.POST("/es/:target/_bulk", AuthMiddleware("document.ESBulk"), RequireIndexAccess, ESMiddleware, document.ESBulk)
+	r.PUT("/es/:target/_bulk", AuthMiddleware("document.ESBulk"), RequireIndexAccess, ESMiddleware, document.ESBulk)
+	r.POST("/es/:target/_refresh", AuthMiddleware("index.Refresh"), RequireIndexAccess, index.Refresh)
 	// ES Document
-	r.POST("/es/:target/_doc", AuthMiddleware("document.CreateUpdate"), ESMiddleware, document.CreateUpdate)        // create
-	r.PUT("/es/:target/_doc/:id", AuthMiddleware("document.CreateUpdate"), ESMiddleware, document.CreateUpdate)     // create or update
-	r.PUT("/es/:target/_create/:id", AuthMiddleware("document.CreateUpdate"), ESMiddleware, document.CreateUpdate)  // create
-	r.POST("/es/:target/_create/:id", AuthMiddleware("document.CreateUpdate"), ESMiddleware, document.CreateUpdate) // create
-	r.POST("/es/:target/_update/:id", AuthMiddleware("document.Update"), ESMiddleware, document.Update)             // update part of document
-	r.DELETE("/es/:target/_doc/:id", AuthMiddleware("document.Delete"), ESMiddleware, document.Delete)              // delete
-	r.GET("/es/:target/_doc/:id", AuthMiddleware("document.Get"), ESMiddleware, document.Get)                       // get
+	r.POST("/es/:target/_doc", AuthMiddleware("document.CreateUpdate"), RequireIndexAccess, ESMiddleware, document.CreateUpdate)        // create
+	r.PUT("/es/:target/_doc/:id", AuthMiddleware("document.CreateUpdate"), RequireIndexAccess, ESMiddleware, document.CreateUpdate)     // create or update
+	r.PUT("/es/:target/_create/:id", AuthMiddleware("document.CreateUpdate"), RequireIndexAccess, ESMiddleware, document.CreateUpdate)  // create
+	r.POST("/es/:target/_create/:id", AuthMiddleware("document.CreateUpdate"), RequireIndexAccess, ESMiddleware, document.CreateUpdate) // create
+	r.POST("/es/:target/_update/:id", AuthMiddleware("document.Update"), RequireIndexAccess, ESMiddleware, document.Update)             // update part of document
+	r.DELETE("/es/:target/_doc/:id", AuthMiddleware("document.Delete"), RequireIndexAccess, ESMiddleware, document.Delete)              // delete
+	r.GET("/es/:target/_doc/:id", AuthMiddleware("document.Get"), RequireIndexAccess, ESMiddleware, document.Get)                       // get
 }

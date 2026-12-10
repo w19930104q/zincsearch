@@ -90,6 +90,7 @@ export default {
     add: "Rolle hinzufügen",
     search: "Rolle suchen",
     permission: "Berechtigung",
+    indexes: "Autorisierte Indizes",
   },
   index: {
     header: "Indizes",

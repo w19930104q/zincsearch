@@ -90,6 +90,7 @@ export default {
     add: "Adicionar função",
     search: "Pesquisar função",
     permission: "Permissão",
+    indexes: "Índices autorizados",
   },
   index: {
     header: "Índices",

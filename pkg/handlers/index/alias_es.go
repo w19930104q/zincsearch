@@ -23,6 +23,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
 
+	"github.com/zincsearch/zincsearch/pkg/auth"
 	"github.com/zincsearch/zincsearch/pkg/core"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/zutils"
@@ -60,6 +61,7 @@ func AddOrRemoveESAlias(c *gin.Context) {
 		return
 	}
 
+	roleID := currentRole(c)
 	addMap := map[string][]string{}
 	removeMap := map[string][]string{}
 
@@ -68,12 +70,20 @@ func AddOrRemoveESAlias(c *gin.Context) {
 	for _, action := range alias.Actions {
 		if action.Add != nil {
 			if action.Add.Index != "" {
+				if roleID != "" && !aliasTargetAllowed(roleID, action.Add.Index) {
+					zutils.GinRenderJSON(c, http.StatusForbidden, meta.HTTPResponseError{Error: "no permission for index " + action.Add.Index})
+					return
+				}
 				matchAndAddToMap(indexList, action.Add.Index, addMap, action.Add)
 				continue
 			}
 
 			// index is empty, try the indices field
 			for _, indexName := range action.Add.Indices {
+				if roleID != "" && !aliasTargetAllowed(roleID, indexName) {
+					zutils.GinRenderJSON(c, http.StatusForbidden, meta.HTTPResponseError{Error: "no permission for index " + indexName})
+					return
+				}
 				matchAndAddToMap(indexList, indexName, addMap, action.Add)
 			}
 
@@ -82,12 +92,20 @@ func AddOrRemoveESAlias(c *gin.Context) {
 
 		if action.Remove != nil {
 			if action.Remove.Index != "" {
+				if roleID != "" && !aliasTargetAllowed(roleID, action.Remove.Index) {
+					zutils.GinRenderJSON(c, http.StatusForbidden, meta.HTTPResponseError{Error: "no permission for index " + action.Remove.Index})
+					return
+				}
 				matchAndAddToMap(indexList, action.Remove.Index, removeMap, action.Remove)
 				continue
 			}
 
 			// index is empty, try the indices field
 			for _, indexName := range action.Remove.Indices {
+				if roleID != "" && !aliasTargetAllowed(roleID, indexName) {
+					zutils.GinRenderJSON(c, http.StatusForbidden, meta.HTTPResponseError{Error: "no permission for index " + indexName})
+					return
+				}
 				matchAndAddToMap(indexList, indexName, removeMap, action.Remove)
 			}
 		}
@@ -130,8 +148,44 @@ func GetESAliases(c *gin.Context) {
 	}
 
 	m := core.ZINC_INDEX_ALIAS_LIST.GetAliasMap(targetIndexes, targetAliases)
+	// the response map is keyed by concrete index name; hide every index the
+	// current user is not authorized for.
+	roleID := currentRole(c)
+	if roleID == "" {
+		zutils.GinRenderJSON(c, http.StatusOK, m)
+		return
+	}
+	for indexName := range m {
+		if !auth.AllowIndex(roleID, indexName) {
+			delete(m, indexName)
+		}
+	}
 
 	zutils.GinRenderJSON(c, http.StatusOK, m)
+}
+
+// aliasTargetAllowed checks both literal names and wildcard targets against
+// the role's patterns by resolving the wildcard against the live index list.
+func aliasTargetAllowed(roleID, target string) bool {
+	if auth.AllowIndex(roleID, target) {
+		return true
+	}
+	if !strings.Contains(target, "*") {
+		return false
+	}
+	// A wildcard target is allowed only when every concrete index it expands
+	// to is reachable by the role.
+	matched := false
+	for _, idx := range core.ZINC_INDEX_LIST.List() {
+		name := idx.GetName()
+		if indexNameMatches(target, name) {
+			matched = true
+			if !auth.AllowIndex(roleID, name) {
+				return false
+			}
+		}
+	}
+	return matched
 }
 
 func indexNameMatches(name, indexName string) bool {

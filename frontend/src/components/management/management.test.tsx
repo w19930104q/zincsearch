@@ -496,6 +496,31 @@ describe('users and roles', () => {
         _id: 'reader',
         name: 'Reader',
         permission: ['index'],
+        indexes: [],
+      })
+    );
+  });
+  it('saves authorized index patterns for a role', async () => {
+    vi.mocked(roleService.list).mockResolvedValue(
+      response([{
+        _id: 'teama',
+        name: 'Team A',
+        permission: ['index'],
+        indexes: ['team-a-*'],
+      }]),
+    );
+    render(<Role />);
+    await screen.findByText('Team A');
+    click('Edit teama');
+    const indexesBox = (await screen.findByRole('textbox', { name: /role\.indexes/ })) as HTMLTextAreaElement;
+    fireEvent.change(indexesBox, { target: { value: 'team-a-*\nshared-*' } });
+    click('Save Role');
+    await waitFor(() =>
+      expect(roleService.update).toHaveBeenCalledWith({
+        _id: 'teama',
+        name: 'Team A',
+        permission: ['index'],
+        indexes: ['team-a-*', 'shared-*'],
       })
     );
   });

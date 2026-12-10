@@ -90,6 +90,7 @@ export default {
     add: "Ajouter un rôle",
     search: "Rechercher un rôle",
     permission: "Autorisation",
+    indexes: "Index autorisés",
   },
   index: {
     header: "Index",

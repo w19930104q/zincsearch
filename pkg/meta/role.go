@@ -18,10 +18,15 @@ package meta
 import "time"
 
 type Role struct {
-	ID         string    `json:"_id"`
-	Name       string    `json:"name"`
-	Role       string    `json:"role"`
-	Permission []string  `json:"permission"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+	ID         string   `json:"_id"`
+	Name       string   `json:"name"`
+	Role       string   `json:"role"`
+	Permission []string `json:"permission"`
+	// Indexes holds the index name patterns the role is allowed to see and
+	// operate on. Patterns support "*" (any sequence) and "?" (one character).
+	// An empty list means no index is accessible. The built-in admin role
+	// bypasses index-level authorization and always has access to every index.
+	Indexes   []string  `json:"indexes"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }

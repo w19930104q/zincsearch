@@ -55,7 +55,7 @@ func Bulkv2(c *gin.Context) {
 	}
 
 	defer c.Request.Body.Close()
-	count, err := Bulkv2Worker(target, body)
+	count, err := Bulkv2Worker(currentRole(c), target, body)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, meta.HTTPResponseError{Error: err.Error()})
 		return
@@ -65,9 +65,12 @@ func Bulkv2(c *gin.Context) {
 }
 
 // Bulkv2Worker accept JSONIngest json documents. It provides a simpler format to ingest data.
-func Bulkv2Worker(indexName string, body meta.JSONIngest) (int64, error) {
+func Bulkv2Worker(roleID, indexName string, body meta.JSONIngest) (int64, error) {
 	var err error
 	var count int64
+	if !allowIndex(roleID, indexName) {
+		return count, errIndexForbidden(indexName)
+	}
 	newIndex, _, err := core.GetOrCreateIndex(indexName, "", 0)
 	if err != nil {
 		return count, err

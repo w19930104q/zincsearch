@@ -84,6 +84,7 @@ export default {
     add: "添加",
     search: "查询",
     permission: "权限",
+    indexes: "授权索引",
   },
   index: {
     header: "索引管理",

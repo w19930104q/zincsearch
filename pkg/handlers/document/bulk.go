@@ -51,7 +51,7 @@ func Bulk(c *gin.Context) {
 
 	defer c.Request.Body.Close()
 
-	ret, err := BulkWorker(target, c.Request.Body)
+	ret, err := BulkWorker(currentRole(c), target, c.Request.Body)
 	if err != nil {
 		zutils.GinRenderJSON(c, http.StatusInternalServerError, meta.HTTPResponseError{Error: err.Error()})
 		return
@@ -77,7 +77,7 @@ func ESBulk(c *gin.Context) {
 
 	defer c.Request.Body.Close()
 
-	ret, err := BulkWorker(target, c.Request.Body)
+	ret, err := BulkWorker(currentRole(c), target, c.Request.Body)
 	if err != nil {
 		ret.Error = err.Error()
 	}
@@ -90,7 +90,7 @@ func ESBulk(c *gin.Context) {
 	zutils.GinRenderJSON(c, http.StatusOK, ret)
 }
 
-func BulkWorker(target string, body io.Reader) (*BulkResponse, error) {
+func BulkWorker(roleID, target string, body io.Reader) (*BulkResponse, error) {
 	bulkRes := &BulkResponse{Items: []map[string]BulkResponseItem{}}
 
 	// Prepare to read the entire raw text of the body
@@ -142,6 +142,9 @@ func BulkWorker(target string, body io.Reader) (*BulkResponse, error) {
 			}
 			indexName := suppliedIndexName.(string)
 			operation := suppliedOperation.(string)
+			if !allowIndex(roleID, indexName) {
+				return bulkRes, errIndexForbidden(indexName)
+			}
 			switch operation {
 			case "index":
 				bulkRes.Items = append(bulkRes.Items, map[string]BulkResponseItem{
@@ -201,6 +204,9 @@ func BulkWorker(target string, body io.Reader) (*BulkResponse, error) {
 					}
 					if indexName == "" {
 						return nil, errors.New("bulk index data format error")
+					}
+					if !allowIndex(roleID, indexName) {
+						return bulkRes, errIndexForbidden(indexName)
 					}
 
 					newIndex, _, err := core.GetOrCreateIndex(indexName, "", 0)

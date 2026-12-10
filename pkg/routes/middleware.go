@@ -23,6 +23,7 @@ import (
 
 	"github.com/zincsearch/zincsearch/pkg/auth"
 	"github.com/zincsearch/zincsearch/pkg/core"
+	"github.com/zincsearch/zincsearch/pkg/meta"
 )
 
 func AuthMiddleware(permission string) func(c *gin.Context) {
@@ -33,6 +34,7 @@ func AuthMiddleware(permission string) func(c *gin.Context) {
 		if hasAuth {
 			if u, ok := auth.VerifyCredentials(user, password); ok {
 				if auth.VerifyRoleHasPermission(u.Role, permission) {
+					auth.SetCurrentUser(c, u)
 					c.Next()
 				} else {
 					c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "No permission:" + permission})
@@ -44,6 +46,36 @@ func AuthMiddleware(permission string) func(c *gin.Context) {
 			}
 		} else {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"auth": "Missing credentials"})
+			return
+		}
+	}
+}
+
+// RequireIndexAccess aborts the request when the current user is not
+// authorized for every comma-separated index referenced by the :target path
+// parameter. It must run after AuthMiddleware. Admin users always pass.
+func RequireIndexAccess(c *gin.Context) {
+	user := auth.CurrentUser(c)
+	if user == nil {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	target := c.Param("target")
+	if target == "" {
+		return
+	}
+	var allNames []string
+	if strings.ContainsAny(target, "*?") {
+		allNames = core.ZINC_INDEX_LIST.ListName()
+	}
+	for _, name := range strings.Split(target, ",") {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if !auth.AllowIndexPattern(user.Role, name, allNames) {
+			c.AbortWithStatusJSON(http.StatusForbidden,
+				meta.HTTPResponseError{Error: "no permission for index " + name})
 			return
 		}
 	}

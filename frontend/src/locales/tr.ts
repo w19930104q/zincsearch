@@ -75,6 +75,7 @@ export default {
     add: "Ekle",
     search: "Ara",
     permission: "Yetki",
+    indexes: "Yetkili dizinler",
   },
   user: {
     header: "Kullanıcılar",

@@ -21,6 +21,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	pkgauth "github.com/zincsearch/zincsearch/pkg/auth"
 	"github.com/zincsearch/zincsearch/test/utils"
 )
 
@@ -76,6 +77,28 @@ func TestCreateUpdateRole(t *testing.T) {
 			assert.Contains(t, w.Body.String(), tt.args.result)
 		})
 	}
+
+	t.Run("index patterns are persisted and cached", func(t *testing.T) {
+		data := map[string]interface{}{
+			"_id":        "rolewithindex",
+			"name":       "rolewithindex",
+			"permission": []string{"index.List"},
+			"indexes":    []string{"team-x-*", " shared-* "},
+		}
+		c, w := utils.NewGinContext()
+		utils.SetGinRequestData(c, data)
+		CreateUpdateRole(c)
+		assert.Equal(t, http.StatusOK, w.Code)
+
+		stored, ok, err := pkgauth.GetRole("rolewithindex")
+		assert.NoError(t, err)
+		assert.True(t, ok)
+		assert.Equal(t, []string{"team-x-*", "shared-*"}, stored.Indexes)
+		assert.True(t, pkgauth.AllowIndex("rolewithindex", "team-x-logs"))
+		assert.False(t, pkgauth.AllowIndex("rolewithindex", "team-y-logs"))
+
+		assert.NoError(t, pkgauth.DeleteRole("rolewithindex"))
+	})
 }
 
 func TestListRole(t *testing.T) {

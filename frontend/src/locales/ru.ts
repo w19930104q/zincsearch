@@ -90,6 +90,7 @@ export default {
     add: "Добавить роль",
     search: "Поиск роли",
     permission: "Разрешение",
+    indexes: "Разрешённые индексы",
   },
   index: {
     header: "Индексы",

@@ -3433,6 +3433,13 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "indexes": {
+                    "description": "Authorized index name patterns; supports * and ? wildcards. Empty list means no index access, the admin role bypasses this check.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "name": {
                     "type": "string"
                 },

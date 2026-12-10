@@ -13,6 +13,7 @@ export type Account = {
   name: string;
   role?: string;
   permission?: string[];
+  indexes?: string[];
   created_at?: string;
   updated_at?: string;
 };
@@ -31,6 +32,7 @@ export default function AccountEditor(
   const [name, setName] = useState(value?.name || value?._id || '');
   const [role, setRole] = useState(value?.role || '');
   const [permissions, setPermissions] = useState<string[]>(value?.permission || []);
+  const [indexes, setIndexes] = useState((value?.indexes || []).join('\n'));
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -68,7 +70,14 @@ export default function AccountEditor(
     try {
       if (kind === 'user') {
         await userService.update({ _id: id, name, role, password, confirmPassword });
-      } else await roleService.update({ _id: id, name, permission: permissions });
+      } else {
+        await roleService.update({
+          _id: id,
+          name,
+          permission: permissions,
+          indexes: indexes.split('\n').map((entry) => entry.trim()).filter(Boolean),
+        });
+      }
       onUpdated();
     } catch {
       setError(`Unable to save ${kind}. Please try again.`);
@@ -164,26 +173,44 @@ export default function AccountEditor(
             </>
           )
           : (
-            <fieldset disabled={busy || options.loading}>
-              <legend>{t('role.permission')}</legend>
-              {permissionOptions.map((permission) => (
-                <label className='flex gap-2 p-2' key={permission}>
-                  <input
-                    type='checkbox'
-                    checked={permissions.includes(permission)}
-                    onChange={(e) =>
-                      setPermissions((current) =>
-                        e.target.checked
-                          ? [...current, permission]
-                          : current.filter((p) =>
-                            p !== permission
-                          )
-                      )}
-                  />
-                  {permission}
-                </label>
-              ))}
-            </fieldset>
+            <>
+              <fieldset disabled={busy || options.loading}>
+                <legend>{t('role.permission')}</legend>
+                {permissionOptions.map((permission) => (
+                  <label className='flex gap-2 p-2' key={permission}>
+                    <input
+                      type='checkbox'
+                      checked={permissions.includes(permission)}
+                      onChange={(e) =>
+                        setPermissions((current) =>
+                          e.target.checked
+                            ? [...current, permission]
+                            : current.filter((p) =>
+                              p !== permission
+                            )
+                        )}
+                    />
+                    {permission}
+                  </label>
+                ))}
+              </fieldset>
+              <label>
+                {t('role.indexes')}
+                <textarea
+                  className='block w-full'
+                  rows={4}
+                  placeholder={'team-a-*\nshared-*'}
+                  value={indexes}
+                  disabled={busy}
+                  onChange={(e) => setIndexes(e.target.value)}
+                />
+                <small>
+                  One index name or wildcard pattern per line. Users in this
+                  role can only see and use matching indexes. Leave empty for
+                  no index access.
+                </small>
+              </label>
+            </>
           )}
         <ErrorMessage message={error} />
         <button

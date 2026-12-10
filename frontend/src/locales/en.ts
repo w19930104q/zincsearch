@@ -88,6 +88,7 @@ export default {
     add: "Add Role",
     search: "Search Role",
     permission: "Permission",
+    indexes: "Authorized indexes",
   },
   index: {
     header: "Indexes",

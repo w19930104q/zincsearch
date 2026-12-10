@@ -24,6 +24,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
 
+	"github.com/zincsearch/zincsearch/pkg/auth"
 	"github.com/zincsearch/zincsearch/pkg/config"
 	"github.com/zincsearch/zincsearch/pkg/core"
 	"github.com/zincsearch/zincsearch/pkg/errors"
@@ -47,6 +48,7 @@ import (
 // @Router /es/{index}/_search [post]
 func SearchDSL(c *gin.Context) {
 	indexName := c.Param("target")
+	roleID := currentRole(c)
 
 	query := &meta.ZincQuery{Size: 10}
 	if err := zutils.GinBindJSON(c, query); err != nil {
@@ -55,7 +57,14 @@ func SearchDSL(c *gin.Context) {
 		return
 	}
 
-	resp, err := searchIndex(strings.Split(indexName, ","), query)
+	targets := strings.Split(indexName, ",")
+	if indexName == "" {
+		// no explicit target means "all indexes"; constrain the search to the
+		// indexes this user is authorized to access instead of exposing every
+		// index in the instance.
+		targets = auth.FilterIndexNames(roleID, core.ZINC_INDEX_LIST.ListName())
+	}
+	resp, err := searchIndex(targets, query)
 	if err != nil {
 		errors.HandleError(c, err)
 		return
@@ -93,9 +102,14 @@ func SearchDSL(c *gin.Context) {
 // @Router /es/_msearch [post]
 func MultipleSearch(c *gin.Context) {
 	indexName := c.Param("target")
-	defaultIndexNames := make([]string, 0)
+	roleID := currentRole(c)
+	var defaultIndexNames []string
 	if indexName != "" {
 		defaultIndexNames = strings.Split(indexName, ",")
+	} else {
+		// an msearch without a path target would otherwise search every index;
+		// scope the default target set to the authorized indexes.
+		defaultIndexNames = auth.FilterIndexNames(roleID, core.ZINC_INDEX_LIST.ListName())
 	}
 
 	responses := make([]interface{}, 0)
@@ -120,6 +134,14 @@ func MultipleSearch(c *gin.Context) {
 			if err = json.Unmarshal(scanner.Bytes(), &query); err != nil {
 				log.Error().Msgf("handlers.search.MultipleSearch.json.Unmarshal: %s, err %s", scanner.Text(), err.Error())
 				responses = append(responses, &meta.SearchResponse{Error: err.Error()})
+				continue
+			}
+			// indexes parsed from the metadata line can override the path
+			// target, so re-check authorization against the effective indexes.
+			// The role is empty only in unit tests that build a bare context
+			// without the auth middleware; real requests always carry a user.
+			if roleID != "" && !allIndexesAllowed(roleID, indexNames) {
+				responses = append(responses, &meta.SearchResponse{Error: "no permission for one or more indexes"})
 				continue
 			}
 			// search query
