@@ -164,6 +164,115 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/_reindex": {
+            "get": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Index"
+                ],
+                "summary": "List online reindex jobs",
+                "operationId": "ListReindex",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/definitions/meta.ReindexJob"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/_reindex/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Index"
+                ],
+                "summary": "Get one online reindex job",
+                "operationId": "GetReindex",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reindex job id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/meta.ReindexJob"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponseError"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Index"
+                ],
+                "summary": "Abort an online reindex job and discard its target index",
+                "operationId": "AbortReindex",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reindex job id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponseError"
+                        }
+                    }
+                }
+            }
+        },
         "/api/account": {
             "put": {
                 "consumes": [
@@ -1297,6 +1406,64 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/meta.HTTPResponseRecordCount"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponseError"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/meta.HTTPResponseError"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/{index}/_reindex": {
+            "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Index"
+                ],
+                "summary": "Online reindex: change index mappings without downtime",
+                "operationId": "Reindex",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Index",
+                        "name": "index",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Reindex request with target mappings",
+                        "name": "mapping",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/meta.ReindexRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/meta.ReindexResponse"
                         }
                     },
                     "400": {
@@ -3154,10 +3321,6 @@ const docTemplate = `{
                 "analyzer": {
                     "type": "string"
                 },
-                "dims": {
-                    "description": "vector dimension, 0 accepts any",
-                    "type": "integer"
-                },
                 "fields": {
                     "description": "Fields allow the same string value to be indexed in multiple ways for different purposes,\nsuch as one field for search and a multi-field for sorting and aggregations,\nor the same string value analyzed by different analyzers.\nIf the Fields property is defined within a sub-field, it will be ignored.\n\nCurrently, only \"text\" fields support the Fields parameter.",
                     "type": "object",
@@ -3189,7 +3352,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "description": "text, keyword, date, numeric, boolean, geo_point, vector",
+                    "description": "text, keyword, date, numeric, boolean, geo_point",
                     "type": "string"
                 }
             }
@@ -3421,6 +3584,92 @@ const docTemplate = `{
                 },
                 "value": {
                     "type": "string"
+                }
+            }
+        },
+        "meta.ReindexJob": {
+            "type": "object",
+            "properties": {
+                "copied_docs": {
+                    "type": "integer"
+                },
+                "created_at": {
+                    "type": "integer"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "mappings": {
+                    "description": "Mappings is the full mapping set applied to the destination index.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/meta.Mappings"
+                        }
+                    ]
+                },
+                "source_index": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "target_index": {
+                    "type": "string"
+                },
+                "total_docs": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "integer"
+                }
+            }
+        },
+        "meta.ReindexRequest": {
+            "type": "object",
+            "properties": {
+                "mappings": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "properties": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "target_index": {
+                    "description": "TargetIndex allows pinning the physical destination name; normally it\nis generated as \u003csource\u003e.reindex.\u003ctimestamp\u003e.",
+                    "type": "string"
+                }
+            }
+        },
+        "meta.ReindexResponse": {
+            "type": "object",
+            "properties": {
+                "copied_docs": {
+                    "type": "integer"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "source_index": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "target_index": {
+                    "type": "string"
+                },
+                "total_docs": {
+                    "type": "integer"
                 }
             }
         },

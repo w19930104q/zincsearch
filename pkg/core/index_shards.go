@@ -54,6 +54,11 @@ type IndexShard struct {
 	shards []*IndexSecondShard
 	wal    *wal.Log
 	lock   sync.RWMutex
+	// walMu serialises WAL writes against the background consumer, whose
+	// truncate/segment-reload cycle must not interleave with new writes or
+	// entries can be lost. Online reindex mirrors writes onto a second index
+	// while scanning it, which makes this guarantee essential.
+	walMu  sync.Mutex
 	close  chan struct{}
 }
 

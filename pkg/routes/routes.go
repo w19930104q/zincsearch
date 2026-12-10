@@ -119,6 +119,11 @@ func SetRoutes(r *gin.Engine) {
 	r.PUT("/api/:target/_mapping", AuthMiddleware("index.SetMapping"), index.SetMapping)
 	r.GET("/api/:target/_settings", AuthMiddleware("index.GetSettings"), index.GetSettings)
 	r.PUT("/api/:target/_settings", AuthMiddleware("index.SetSettings"), index.SetSettings)
+	// online reindex (zero-downtime mapping changes)
+	r.POST("/api/:target/_reindex", AuthMiddleware("index.Reindex"), index.Reindex)
+	r.GET("/api/_reindex", AuthMiddleware("index.Reindex"), index.ListReindex)
+	r.GET("/api/_reindex/:id", AuthMiddleware("index.Reindex"), index.GetReindex)
+	r.DELETE("/api/_reindex/:id", AuthMiddleware("index.Reindex"), index.AbortReindex)
 	// analyze
 	r.POST("/api/_analyze", AuthMiddleware("index.Analyze"), index.Analyze)
 	r.POST("/api/:target/_analyze", AuthMiddleware("index.Analyze"), index.Analyze)
@@ -184,6 +189,10 @@ func SetRoutes(r *gin.Engine) {
 
 	r.GET("/es/:target/_settings", AuthMiddleware("index.GetSettings"), ESMiddleware, index.GetSettings)
 	r.PUT("/es/:target/_settings", AuthMiddleware("index.SetSettings"), ESMiddleware, index.SetSettings)
+	r.POST("/es/:target/_reindex", AuthMiddleware("index.Reindex"), ESMiddleware, index.Reindex)
+	r.GET("/es/_reindex", AuthMiddleware("index.Reindex"), ESMiddleware, index.ListReindex)
+	r.GET("/es/_reindex/:id", AuthMiddleware("index.Reindex"), ESMiddleware, index.GetReindex)
+	r.DELETE("/es/_reindex/:id", AuthMiddleware("index.Reindex"), ESMiddleware, index.AbortReindex)
 
 	r.POST("/es/_analyze", AuthMiddleware("index.Analyze"), ESMiddleware, index.Analyze)
 	r.POST("/es/:target/_analyze", AuthMiddleware("index.Analyze"), ESMiddleware, index.Analyze)

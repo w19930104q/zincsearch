@@ -138,6 +138,12 @@ func (s *IndexShard) Rollback() error {
 
 // ConsumeWAL consume WAL for index returns if there is any data updated
 func (s *IndexShard) ConsumeWAL() bool {
+	// Hold walMu for the whole read -> apply -> truncate cycle so concurrent
+	// WAL appends (including writes mirrored during an online reindex) cannot
+	// interleave with segment reloads and lose entries.
+	s.walMu.Lock()
+	defer s.walMu.Unlock()
+
 	if err := s.wal.Sync(); err != nil {
 		log.Error().Err(err).Str("index", s.GetIndexName()).Str("shard", s.GetID()).Msg("consume wal.Sync()")
 	}

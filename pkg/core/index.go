@@ -40,9 +40,24 @@ type Index struct {
 
 func (index *Index) MarshalJSON() ([]byte, error) {
 	index.lock.RLock()
-	b, err := json.Marshal(index.ref)
+	cp := *index.ref
+	physicalName := index.ref.Name
 	index.lock.RUnlock()
+	cp.Name = ZINC_REINDEX_LIST.DisplayName(physicalName)
+	b, err := json.Marshal(&cp)
 	return b, err
+}
+
+// GetName returns the logical name clients use to address the index. During
+// an online reindex the physical index keeps its generated name, but the
+// registry presents the original source name transparently.
+func (index *Index) GetName() string {
+	return ZINC_REINDEX_LIST.DisplayName(index.ref.Name)
+}
+
+// GetPhysicalName returns the on-disk index name.
+func (index *Index) GetPhysicalName() string {
+	return index.ref.Name
 }
 
 func (index *Index) GetIndex() meta.Index {
@@ -59,10 +74,6 @@ func (index *Index) GetAllShardNum() int64 {
 		n += shard.GetShardNum()
 	}
 	return n
-}
-
-func (index *Index) GetName() string {
-	return index.ref.Name
 }
 
 func (index *Index) GetStorageType() string {

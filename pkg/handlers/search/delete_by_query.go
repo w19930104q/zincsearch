@@ -45,6 +45,10 @@ func DeleteByQuery(c *gin.Context) {
 	failures := []string{}
 	for _, hit := range resp.Hits.Hits {
 		index, _ := core.GetIndex(hit.Index)
+		if index == nil {
+			failures = append(failures, hit.ID)
+			continue
+		}
 		err := index.DeleteDocument(hit.ID)
 		if err != nil {
 			failures = append(failures, hit.ID)

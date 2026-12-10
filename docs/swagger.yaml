@@ -655,9 +655,6 @@ definitions:
         type: boolean
       analyzer:
         type: string
-      dims:
-        description: vector dimension, 0 accepts any
-        type: integer
       fields:
         additionalProperties:
           $ref: '#/definitions/meta.Property'
@@ -686,7 +683,7 @@ definitions:
         description: date format time_zone
         type: string
       type:
-        description: text, keyword, date, numeric, boolean, geo_point, vector
+        description: text, keyword, date, numeric, boolean, geo_point
         type: string
     type: object
   meta.QueryForSDK:
@@ -835,6 +832,64 @@ definitions:
         type: string
       value:
         type: string
+    type: object
+  meta.ReindexJob:
+    properties:
+      copied_docs:
+        type: integer
+      created_at:
+        type: integer
+      error:
+        type: string
+      id:
+        type: string
+      mappings:
+        allOf:
+        - $ref: '#/definitions/meta.Mappings'
+        description: Mappings is the full mapping set applied to the destination index.
+      source_index:
+        type: string
+      state:
+        type: string
+      target_index:
+        type: string
+      total_docs:
+        type: integer
+      updated_at:
+        type: integer
+    type: object
+  meta.ReindexRequest:
+    properties:
+      mappings:
+        additionalProperties: true
+        type: object
+      properties:
+        additionalProperties: true
+        type: object
+      target_index:
+        description: |-
+          TargetIndex allows pinning the physical destination name; normally it
+          is generated as <source>.reindex.<timestamp>.
+        type: string
+    type: object
+  meta.ReindexResponse:
+    properties:
+      copied_docs:
+        type: integer
+      error:
+        type: string
+      id:
+        type: string
+      message:
+        type: string
+      source_index:
+        type: string
+      state:
+        type: string
+      target_index:
+        type: string
+      total_docs:
+        type: integer
     type: object
   meta.Role:
     properties:
@@ -1194,6 +1249,74 @@ paths:
       summary: Bulkv2 documents
       tags:
       - Document
+  /api/_reindex:
+    get:
+      operationId: ListReindex
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              items:
+                $ref: '#/definitions/meta.ReindexJob'
+              type: array
+            type: object
+      security:
+      - BasicAuth: []
+      summary: List online reindex jobs
+      tags:
+      - Index
+  /api/_reindex/{id}:
+    delete:
+      operationId: AbortReindex
+      parameters:
+      - description: Reindex job id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/meta.HTTPResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+      security:
+      - BasicAuth: []
+      summary: Abort an online reindex job and discard its target index
+      tags:
+      - Index
+    get:
+      operationId: GetReindex
+      parameters:
+      - description: Reindex job id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/meta.ReindexJob'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+      security:
+      - BasicAuth: []
+      summary: Get one online reindex job
+      tags:
+      - Index
   /api/{index}/_analyze:
     post:
       consumes:
@@ -1475,6 +1598,43 @@ paths:
       summary: Multi documents
       tags:
       - Document
+  /api/{index}/_reindex:
+    post:
+      consumes:
+      - application/json
+      operationId: Reindex
+      parameters:
+      - description: Index
+        in: path
+        name: index
+        required: true
+        type: string
+      - description: Reindex request with target mappings
+        in: body
+        name: mapping
+        required: true
+        schema:
+          $ref: '#/definitions/meta.ReindexRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/meta.ReindexResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/meta.HTTPResponseError'
+      security:
+      - BasicAuth: []
+      summary: 'Online reindex: change index mappings without downtime'
+      tags:
+      - Index
   /api/{index}/_search:
     post:
       consumes:

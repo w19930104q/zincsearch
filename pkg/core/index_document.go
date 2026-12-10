@@ -19,6 +19,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rs/zerolog/log"
+
 	"github.com/zincsearch/zincsearch/pkg/errors"
 	"github.com/zincsearch/zincsearch/pkg/meta"
 	"github.com/zincsearch/zincsearch/pkg/zutils/json"
@@ -44,7 +46,15 @@ func (index *Index) CreateDocument(docID string, doc map[string]interface{}, upd
 		return err
 	}
 
-	return shard.wal.Write(data)
+	if err := shard.WriteWAL(data); err != nil {
+		return err
+	}
+
+	// mirror the accepted write onto an online reindex target, if any
+	index.forwardReindexWrite(doc, func(target *Index, freshDoc map[string]interface{}) error {
+		return target.CreateDocument(docID, freshDoc, update)
+	})
+	return nil
 }
 
 // GetDocument get a document in the zinc index
@@ -84,7 +94,14 @@ func (index *Index) UpdateDocument(docID string, doc map[string]interface{}, ins
 		return err
 	}
 
-	return shard.wal.Write(data)
+	if err := shard.WriteWAL(data); err != nil {
+		return err
+	}
+
+	index.forwardReindexWrite(doc, func(target *Index, freshDoc map[string]interface{}) error {
+		return target.UpdateDocument(docID, freshDoc, insert)
+	})
+	return nil
 }
 
 // DeleteDocument deletes a document in the zinc index
@@ -112,7 +129,79 @@ func (index *Index) DeleteDocument(docID string) error {
 	if err != nil {
 		return err
 	}
-	return shard.wal.Write(jstr)
+	if err := shard.WriteWAL(jstr); err != nil {
+		return err
+	}
+
+	index.forwardReindexWrite(nil, func(target *Index, _ map[string]interface{}) error {
+		return target.DeleteDocument(docID)
+	})
+	return nil
+}
+
+// forwardReindexWrite mirrors a write accepted by the source index onto the
+// destination index of an in-flight online reindex. The source write is
+// already durable in its WAL at this point. A forwarding failure is logged
+// rather than failing the client request (the source write succeeded), and
+// the pre-cutover document-count verification guarantees a switch never
+// happens while the target is behind; a failed migration can then be retried
+// or aborted safely.
+func (index *Index) forwardReindexWrite(doc map[string]interface{}, apply func(target *Index, freshDoc map[string]interface{}) error) {
+	sourceName := index.GetPhysicalName()
+	targetName, ok := ZINC_REINDEX_LIST.DualWriteTarget(sourceName)
+	if !ok {
+		return
+	}
+	// the target is a hidden physical index, so look it up directly instead
+	// of going through logical-name resolution
+	ZINC_INDEX_LIST.lock.RLock()
+	target, exists := ZINC_INDEX_LIST.Indexes[targetName]
+	ZINC_INDEX_LIST.lock.RUnlock()
+	if !exists {
+		log.Error().
+			Str("source", sourceName).
+			Str("target", targetName).
+			Msg("reindex target index missing, write not mirrored")
+		return
+	}
+
+	// The source write path mutates the document map in place (for example it
+	// removes @timestamp while building the WAL record). Give the target its
+	// own deep copy of the original document, otherwise it would re-index a
+	// partially consumed document and silently drop data.
+	freshDoc, err := cloneDocument(doc)
+	if err != nil {
+		log.Error().
+			Err(err).
+			Str("source", sourceName).
+			Str("target", targetName).
+			Msg("reindex dual-write document copy failed")
+		return
+	}
+	if err := apply(target, freshDoc); err != nil {
+		log.Error().
+			Err(err).
+			Str("source", sourceName).
+			Str("target", targetName).
+			Msg("reindex dual-write failed")
+	}
+}
+
+// cloneDocument returns a deep copy of a document so the reindex target can
+// mutate its own copy without affecting the source write path.
+func cloneDocument(doc map[string]interface{}) (map[string]interface{}, error) {
+	if doc == nil {
+		return nil, nil
+	}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		return nil, err
+	}
+	clone := make(map[string]interface{})
+	if err := json.Unmarshal(data, &clone); err != nil {
+		return nil, err
+	}
+	return clone, nil
 }
 
 // isDateProperty returns true if the given value matches the default date format.

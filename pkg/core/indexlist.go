@@ -72,14 +72,15 @@ func (t *IndexList) Add(index *Index) {
 
 func (t *IndexList) Get(name string) (*Index, bool) {
 	t.lock.RLock()
-	idx, ok := t.Indexes[name]
+	idx, ok := t.Indexes[ZINC_REINDEX_LIST.Resolve(name)]
 	t.lock.RUnlock()
 	return idx, ok
 }
 
 func (t *IndexList) GetOrCreate(name, storageType string, shardNum int64) (*Index, bool, error) {
+	physicalName := ZINC_REINDEX_LIST.Resolve(name)
 	t.lock.RLock()
-	idx, ok := t.Indexes[name]
+	idx, ok := t.Indexes[physicalName]
 	t.lock.RUnlock()
 	if ok {
 		return idx, true, nil
@@ -87,12 +88,12 @@ func (t *IndexList) GetOrCreate(name, storageType string, shardNum int64) (*Inde
 	t.lock.Lock()
 	defer t.lock.Unlock()
 	// maybe someone else created it while we were waiting for the lock
-	idx, ok = t.Indexes[name]
+	idx, ok = t.Indexes[physicalName]
 	if ok {
 		return idx, true, nil
 	}
 	// okay, let's create new index
-	idx, err := NewIndex(name, storageType, shardNum)
+	idx, err := NewIndex(physicalName, storageType, shardNum)
 	if err != nil {
 		return nil, false, err
 	}
@@ -128,6 +129,9 @@ func (t *IndexList) List() []*Index {
 	t.lock.RLock()
 	indexes := make([]*Index, 0, len(t.Indexes))
 	for _, index := range t.Indexes {
+		if ZINC_REINDEX_LIST.IsHidden(index.GetPhysicalName()) {
+			continue
+		}
 		indexes = append(indexes, index)
 	}
 	t.lock.RUnlock()
@@ -138,7 +142,10 @@ func (t *IndexList) ListMap() map[string]*Index {
 	t.lock.RLock()
 	indexes := make(map[string]*Index, len(t.Indexes))
 	for _, index := range t.Indexes {
-		indexes[index.ref.Name] = index
+		if ZINC_REINDEX_LIST.IsHidden(index.GetPhysicalName()) {
+			continue
+		}
+		indexes[ZINC_REINDEX_LIST.DisplayName(index.GetName())] = index
 	}
 	t.lock.RUnlock()
 	return indexes
@@ -157,7 +164,7 @@ func (t *IndexList) ListName() []string {
 
 	names := make([]string, 0, len(items))
 	for _, index := range items {
-		names = append(names, index.GetName())
+		names = append(names, ZINC_REINDEX_LIST.DisplayName(index.GetName()))
 	}
 
 	return names

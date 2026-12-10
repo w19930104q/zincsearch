@@ -26,22 +26,48 @@ import (
 )
 
 func DeleteIndex(name string) error {
-	// 1. Check if index exists
+	// 1. Resolve the logical name to the physical index that serves it.
 	index, exists := GetIndex(name)
 	if !exists {
-		return errors.New("index " + name + " does not exists")
+		// hidden reindex target indexes are not reachable through logical
+		// name resolution; allow deleting them by their physical name
+		return deletePhysicalIndex(name)
 	}
 
-	// 2. Close and Delete from cache
-	ZINC_INDEX_LIST.Delete(name)
+	physicalName := index.GetPhysicalName()
 
-	// 3. Physically delete the index
+	// deleting the logical name must also remove its routing entry, if any
+	if ZINC_REINDEX_LIST.Resolve(name) != name {
+		if err := ZINC_REINDEX_LIST.DeleteRouting(name); err != nil {
+			log.Error().Err(err).Str("index", name).Msg("failed to remove reindex routing")
+		}
+	}
+
+	return removePhysicalIndex(physicalName)
+}
+
+// deletePhysicalIndex removes an index addressed by its on-disk physical
+// name, bypassing logical-name resolution. Used during reindex cleanup.
+func deletePhysicalIndex(physicalName string) error {
+	ZINC_INDEX_LIST.lock.RLock()
+	index, exists := ZINC_INDEX_LIST.Indexes[physicalName]
+	ZINC_INDEX_LIST.lock.RUnlock()
+	if !exists {
+		return errors.New("index " + physicalName + " does not exists")
+	}
+	return removePhysicalIndex(index.GetPhysicalName())
+}
+
+func removePhysicalIndex(physicalName string) error {
+	// Close and remove from cache
+	ZINC_INDEX_LIST.Delete(physicalName)
+
+	// Physically delete the index directory
 	dataPath := config.Global.DataPath
-	err := os.RemoveAll(dataPath + "/" + index.GetName())
-	if err != nil {
+	if err := os.RemoveAll(dataPath + "/" + physicalName); err != nil {
 		log.Error().Err(err).Msg("failed to delete index")
 	}
 
-	// 4. Delete form metadata
-	return metadata.Index.Delete(name)
+	// Delete from metadata
+	return metadata.Index.Delete(physicalName)
 }
