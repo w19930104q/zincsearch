@@ -15,6 +15,11 @@
 
 package meta
 
+import (
+	"fmt"
+	"time"
+)
+
 type Index struct {
 	ShardNum    int64                  `json:"shard_num"`
 	Name        string                 `json:"name"`
@@ -56,9 +61,66 @@ type IndexSimple struct {
 }
 
 type IndexSettings struct {
-	NumberOfShards   int64          `json:"number_of_shards,omitempty"`
-	NumberOfReplicas int64          `json:"number_of_replicas,omitempty"`
-	Analysis         *IndexAnalysis `json:"analysis,omitempty"`
+	NumberOfShards   int64            `json:"number_of_shards,omitempty"`
+	NumberOfReplicas int64            `json:"number_of_replicas,omitempty"`
+	Analysis         *IndexAnalysis   `json:"analysis,omitempty"`
+	Retention        *RetentionPolicy `json:"retention,omitempty"`
+}
+
+// RetentionPolicy configures automatic cleanup of documents in an index.
+// The cleanup runs periodically in the background and removes whole documents;
+// a concurrent search either sees a document completely or not at all.
+type RetentionPolicy struct {
+	// TimeField is the date field used to evaluate the age of a document.
+	// It defaults to @timestamp when empty.
+	TimeField string `json:"time_field,omitempty"`
+	// MaxAge is a duration string (e.g. "168h", "720h"). Documents with a
+	// TimeField value older than now-MaxAge are deleted. Empty disables
+	// time based expiry.
+	MaxAge string `json:"max_age,omitempty"`
+	// MaxDocs caps the number of documents kept in the index. When the index
+	// grows beyond MaxDocs the oldest documents (by TimeField) are deleted
+	// first. Zero disables document count based trimming.
+	MaxDocs uint64 `json:"max_docs,omitempty"`
+}
+
+// Enabled returns true if the policy deletes anything.
+func (p *RetentionPolicy) Enabled() bool {
+	return p != nil && (p.MaxAge != "" || p.MaxDocs > 0)
+}
+
+// GetTimeField returns the configured time field or the default @timestamp.
+func (p *RetentionPolicy) GetTimeField() string {
+	if p.TimeField == "" {
+		return TimeFieldName
+	}
+	return p.TimeField
+}
+
+// MaxAgeDuration parses MaxAge, returns 0 when empty.
+func (p *RetentionPolicy) MaxAgeDuration() (time.Duration, error) {
+	if p == nil || p.MaxAge == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(p.MaxAge)
+	if err != nil {
+		return 0, fmt.Errorf("retention max_age [%s] parse err: %s", p.MaxAge, err.Error())
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("retention max_age [%s] must be positive", p.MaxAge)
+	}
+	return d, nil
+}
+
+// Validate checks the policy is usable.
+func (p *RetentionPolicy) Validate() error {
+	if p == nil {
+		return nil
+	}
+	if _, err := p.MaxAgeDuration(); err != nil {
+		return err
+	}
+	return nil
 }
 
 type IndexAnalysis struct {

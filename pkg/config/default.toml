@@ -39,6 +39,10 @@ zinc_shard_goroutine_num = 3
 zinc_shard_num = 3
 zinc_shard_max_size = 1073741824
 
+[Retention]
+zinc_retention_check_interval = 60000000000
+zinc_retention_batch_size = 1024
+
 [Etcd]
 zinc_etcd_prefix = "/zinc"
 

@@ -143,6 +143,9 @@ func (index *Index) SetSettings(settings *meta.IndexSettings) error {
 	if settings.NumberOfShards > 0 && index.ref.Settings.NumberOfShards == 0 {
 		index.ref.Settings.NumberOfShards = settings.NumberOfShards
 	}
+	if settings.Retention != nil {
+		index.ref.Settings.Retention = settings.Retention
+	}
 	if settings.Analysis != nil {
 		if index.ref.Settings.Analysis == nil {
 			index.ref.Settings.Analysis = new(meta.IndexAnalysis)

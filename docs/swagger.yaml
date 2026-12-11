@@ -515,6 +515,8 @@ definitions:
         type: integer
       number_of_shards:
         type: integer
+      retention:
+        $ref: '#/definitions/meta.RetentionPolicy'
     type: object
   meta.IndexSimple:
     properties:
@@ -655,9 +657,6 @@ definitions:
         type: boolean
       analyzer:
         type: string
-      dims:
-        description: vector dimension, 0 accepts any
-        type: integer
       fields:
         additionalProperties:
           $ref: '#/definitions/meta.Property'
@@ -686,7 +685,7 @@ definitions:
         description: date format time_zone
         type: string
       type:
-        description: text, keyword, date, numeric, boolean, geo_point, vector
+        description: text, keyword, date, numeric, boolean, geo_point
         type: string
     type: object
   meta.QueryForSDK:
@@ -834,6 +833,26 @@ definitions:
       flags:
         type: string
       value:
+        type: string
+    type: object
+  meta.RetentionPolicy:
+    properties:
+      max_age:
+        description: |-
+          MaxAge is a duration string (e.g. "168h", "720h"). Documents with a
+          TimeField value older than now-MaxAge are deleted. Empty disables
+          time based expiry.
+        type: string
+      max_docs:
+        description: |-
+          MaxDocs caps the number of documents kept in the index. When the index
+          grows beyond MaxDocs the oldest documents (by TimeField) are deleted
+          first. Zero disables document count based trimming.
+        type: integer
+      time_field:
+        description: |-
+          TimeField is the date field used to evaluate the age of a document.
+          It defaults to @timestamp when empty.
         type: string
     type: object
   meta.Role:

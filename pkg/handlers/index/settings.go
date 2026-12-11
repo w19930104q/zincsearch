@@ -83,6 +83,13 @@ func SetSettings(c *gin.Context) {
 		return
 	}
 
+	if settings.Retention != nil {
+		if err := settings.Retention.Validate(); err != nil {
+			c.JSON(http.StatusBadRequest, meta.HTTPResponseError{Error: err.Error()})
+			return
+		}
+	}
+
 	analyzers, err := zincanalysis.RequestAnalyzer(settings.Analysis)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, meta.HTTPResponseError{Error: err.Error()})
@@ -103,6 +110,10 @@ func SetSettings(c *gin.Context) {
 		if settings.NumberOfReplicas > 0 {
 			indexSettings := index.GetSettings()
 			atomic.StoreInt64(&indexSettings.NumberOfReplicas, settings.NumberOfReplicas)
+		}
+		// retention policy can be changed at any time
+		if settings.Retention != nil {
+			_ = index.SetSettings(&meta.IndexSettings{Retention: settings.Retention})
 		}
 		if settings.Analysis != nil && len(settings.Analysis.Analyzer) > 0 {
 			c.JSON(http.StatusBadRequest, meta.HTTPResponseError{Error: "can't update analyzer for existing index"})

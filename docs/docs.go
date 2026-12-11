@@ -2944,6 +2944,9 @@ const docTemplate = `{
                 },
                 "number_of_shards": {
                     "type": "integer"
+                },
+                "retention": {
+                    "$ref": "#/definitions/meta.RetentionPolicy"
                 }
             }
         },
@@ -3154,10 +3157,6 @@ const docTemplate = `{
                 "analyzer": {
                     "type": "string"
                 },
-                "dims": {
-                    "description": "vector dimension, 0 accepts any",
-                    "type": "integer"
-                },
                 "fields": {
                     "description": "Fields allow the same string value to be indexed in multiple ways for different purposes,\nsuch as one field for search and a multi-field for sorting and aggregations,\nor the same string value analyzed by different analyzers.\nIf the Fields property is defined within a sub-field, it will be ignored.\n\nCurrently, only \"text\" fields support the Fields parameter.",
                     "type": "object",
@@ -3189,7 +3188,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "description": "text, keyword, date, numeric, boolean, geo_point, vector",
+                    "description": "text, keyword, date, numeric, boolean, geo_point",
                     "type": "string"
                 }
             }
@@ -3420,6 +3419,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "meta.RetentionPolicy": {
+            "type": "object",
+            "properties": {
+                "max_age": {
+                    "description": "MaxAge is a duration string (e.g. \"168h\", \"720h\"). Documents with a\nTimeField value older than now-MaxAge are deleted. Empty disables\ntime based expiry.",
+                    "type": "string"
+                },
+                "max_docs": {
+                    "description": "MaxDocs caps the number of documents kept in the index. When the index\ngrows beyond MaxDocs the oldest documents (by TimeField) are deleted\nfirst. Zero disables document count based trimming.",
+                    "type": "integer"
+                },
+                "time_field": {
+                    "description": "TimeField is the date field used to evaluate the age of a document.\nIt defaults to @timestamp when empty.",
                     "type": "string"
                 }
             }

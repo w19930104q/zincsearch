@@ -69,6 +69,7 @@ type config struct {
 	Shard                     shard
 	Etcd                      etcd
 	Plugin                    plugin
+	Retention                 retention
 }
 
 type cluster struct {
@@ -94,6 +95,15 @@ type etcd struct {
 type plugin struct {
 	ES  elasticsearch
 	GSE gse
+}
+
+type retention struct {
+	// CheckInterval is how often the retention worker scans indexes for
+	// documents to clean up. Default = 1m = 60000000000 ns
+	CheckInterval time.Duration `toml:"zinc_retention_check_interval"`
+	// BatchSize is the maximum number of documents deleted in one batch,
+	// keeps each delete commit small so searches and writes are not blocked.
+	BatchSize int `toml:"zinc_retention_batch_size"`
 }
 
 type elasticsearch struct {
